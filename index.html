@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="screen-orientation" content="landscape" />
+  <title>SüperMarket Online 3D</title>
+
+  <!-- =================================================================
+       BÖLÜM 1: STİL (Yatay Telefon Ekranı ve Modern Arayüz)
+       ================================================================= -->
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: rgba(15, 23, 42, 0.88);
+      --panel: #1e293b;
+      --border: rgba(255, 255, 255, 0.16);
+      --green: #22c55e;
+      --blue: #0ea5e9;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #0f172a;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    input,
+    button {
+      font-family: inherit;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ----- Dikey Ekran Uyarısı ----- */
+    .rotate-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: #0f172a;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .rotate-card {
+      max-width: 320px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .phone-icon {
+      font-size: 44px;
+      margin-bottom: 10px;
+      display: inline-block;
+      animation: tiltPhone 1.8s ease-in-out infinite;
+    }
+
+    @keyframes tiltPhone {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 80% { transform: rotate(90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .rotate-card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 10px 0 16px;
+      line-height: 1.45;
+    }
+
+    @media (orientation: portrait) and (max-width: 900px) {
+      .rotate-overlay {
+        display: flex;
+      }
+    }
+
+    /* ----- Ana Menü / Lobi ----- */
+    .menu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+               max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.42), rgba(2, 6, 23, 0.86));
+    }
+
+    .menu-card {
+      width: min(760px, 100%);
+      max-height: 94dvh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      background: var(--bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .menu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .menu-header h1 { font-size: clamp(18px, 2.8vw, 26px); }
+    .menu-header h1 span { color: var(--green); }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .conn-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      white-space: nowrap;
+    }
+
+    .conn-badge.online {
+      background: rgba(34, 197, 94, 0.2);
+      color: #bbf7d0;
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .menu-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .text-input:focus { border-color: var(--blue); }
+
+    .code-input {
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-weight: 800;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn-sm { flex: 0 0 auto; padding: 9px 12px; }
+    .btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .btn-accent { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .btn-secondary { background: rgba(71, 85, 105, 0.92); }
+
+    .menu-message {
+      min-height: 16px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #fca5a5;
+    }
+
+    /* ----- Oyun İçi HUD ----- */
+    .game-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: max(6px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .stats-bar::-webkit-scrollbar { display: none; }
+
+    .stat-pill {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 8px;
+      display: flex;
+      flex-direction: column;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+    .stat-pill small { font-size: 9px; color: var(--muted); }
+    .stat-pill strong { font-size: 12px; }
+
+    .top-right-tools {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    .room-chip {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 8px;
+      padding: 2px 6px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .held-pill {
+      position: absolute;
+      top: max(46px, calc(env(safe-area-inset-top) + 40px));
+      left: max(8px, env(safe-area-inset-left));
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.75);
+    }
+
+    .prompt-box {
+      position: absolute;
+      left: 50%;
+      top: calc(50% + 18px);
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .toast-container {
+      position: absolute;
+      top: max(46px, calc(env(safe-area-inset-top) + 40px));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 230px;
+    }
+
+    .toast {
+      background: rgba(15, 23, 42, 0.88);
+      border-left: 3px solid var(--green);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+    .toast.warn { border-left-color: var(--amber); }
+    .toast.bad { border-left-color: var(--red); }
+
+    /* ----- Dokunmatik Kontroller ----- */
+    .look-zone {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 58%;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .joystick-zone {
+      position: absolute;
+      left: max(12px, env(safe-area-inset-left));
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: 110px;
+      height: 110px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .joystick-base {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.42);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .joystick-thumb {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .action-pad {
+      position: absolute;
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(12px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .action-btn {
+      min-width: 72px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .action-btn:disabled { opacity: 0.35; }
+    .chat-btn { background: rgba(139, 92, 246, 0.88); grid-column: span 2; height: 34px; }
+    .order-btn { background: rgba(14, 165, 233, 0.88); }
+    .price-btn { background: rgba(245, 158, 11, 0.92); }
+    .main-btn { grid-column: span 2; height: 48px; font-size: 13px; background: rgba(34, 197, 94, 0.92); }
+
+    /* ----- Modallar (Fiyat, Sipariş, Sohbet) ----- */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background: rgba(2, 6, 23, 0.65);
+    }
+
+    .modal-card {
+      width: min(470px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .modal-wide { width: min(560px, 100%); }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .modal-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .status-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.2);
+      color: #bbf7d0;
+      white-space: nowrap;
+    }
+    .status-badge.loss { background: rgba(14, 165, 233, 0.25); color: #bae6fd; }
+    .status-badge.warn { background: rgba(245, 158, 11, 0.25); color: #fde68a; }
+    .status-badge.bad { background: rgba(239, 68, 68, 0.25); color: #fecaca; }
+
+    .price-slider {
+      width: 100%;
+      margin: 4px 0 8px;
+      accent-color: var(--green);
+      touch-action: pan-x;
+    }
+
+    .price-input-row { display: flex; gap: 6px; align-items: center; }
+    .price-input { text-align: center; font-size: 18px; font-weight: 800; }
+
+    .step-btn {
+      min-width: 62px;
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quick-row { display: flex; gap: 6px; margin-top: 6px; }
+    .chip-btn {
+      flex: 1;
+      padding: 5px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .range-hint { font-size: 11px; color: var(--muted); text-align: center; margin: 6px 0; }
+
+    .impact-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .impact-box {
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 5px 4px;
+      text-align: center;
+    }
+    .impact-box small { display: block; font-size: 9px; color: var(--muted); }
+    .impact-box strong { font-size: 11px; }
+
+    .demand-meter {
+      margin-top: 7px;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+    .demand-bar {
+      height: 100%;
+      width: 78%;
+      background: var(--green);
+      transition: width 0.12s ease, background 0.12s ease;
+    }
+
+    .modal-error { min-height: 14px; margin: 6px 0 3px; font-size: 11px; color: #fca5a5; }
+
+    .order-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+    }
+    .order-item small { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+
+    .player-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .player-chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kick-btn {
+      border: none;
+      background: rgba(239, 68, 68, 0.85);
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .chat-messages {
+      height: 125px;
+      overflow-y: auto;
+      touch-action: pan-y;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .chat-send-row { display: flex; gap: 6px; }
+  </style>
+</head>
+<body>
+  <!-- =================================================================
+       BÖLÜM 2: HTML EKRANLARI (Menü, HUD, Fiyat, Sipariş, Sohbet)
+       ================================================================= -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Telefon Dikey Tutulursa Çevirme Uyarısı -->
+  <div id="rotateOverlay" class="rotate-overlay">
+    <div class="rotate-card">
+      <div class="phone-icon">📱</div>
+      <h2>Telefonu Yatay Çevir</h2>
+      <p>Bu oyun sitesi telefonda rahat oynanabilmesi için yatay (landscape) ekran olarak tasarlandı.</p>
+      <button id="btnTryRotate" class="btn btn-primary" type="button">Tam Ekran &amp; Yatay Dene</button>
+    </div>
+  </div>
+
+  <!-- Ana Menü / Lobi -->
+  <div id="menuOverlay" class="menu-overlay">
+    <div class="menu-card">
+      <div class="menu-header">
+        <div>
+          <h1>SüperMarket <span>Online 3D</span></h1>
+          <p class="subtitle">Fiyatlarını ayarla (-%10 ile %150 arası), rafları doldur, arkadaşlarınla aynı marketi yönet.</p>
+        </div>
+        <span id="connBadge" class="conn-badge">Yerel Mod</span>
+      </div>
+
+      <div class="menu-grid">
+        <div class="menu-col">
+          <label class="field-label" for="inputPlayerName">Oyuncu Adın</label>
+          <input id="inputPlayerName" class="text-input" type="text" maxlength="16" value="Kasiyer" placeholder="Örn: Emre" />
+
+          <label class="field-label" for="inputMarketName">Market Adı (Yeni Oyun/Oda)</label>
+          <input id="inputMarketName" class="text-input" type="text" maxlength="22" value="Köşe Market" placeholder="Örn: Bizim Market" />
+
+          <div class="btn-row">
+            <button id="btnPlaySolo" class="btn btn-primary" type="button">Tek Oyunculu</button>
+            <button id="btnResetSolo" class="btn btn-secondary btn-sm" type="button" title="Kayıtlı tek oyunculu marketi sıfırlar">Sıfırla</button>
+          </div>
+          <p id="soloInfoText" class="hint">Otomatik kayıt aktif. Fiyat sınırı: maliyetin %90'ı – %150'si.</p>
+        </div>
+
+        <div class="menu-col">
+          <label class="field-label" for="inputRoomCode">Oda Kodu (6 Karakter)</label>
+          <input id="inputRoomCode" class="text-input code-input" type="text" maxlength="6" placeholder="A7K9P2" />
+
+          <label class="field-label" for="inputRoomPass">Oda Şifresi (İsteğe Bağlı)</label>
+          <input id="inputRoomPass" class="text-input" type="password" maxlength="20" placeholder="Şifresiz için boş bırak" />
+
+          <div class="btn-row">
+            <button id="btnCreateRoom" class="btn btn-accent" type="button">Oda Oluştur</button>
+            <button id="btnJoinRoom" class="btn btn-secondary" type="button">Odaya Katıl</button>
+          </div>
+          <p class="hint">Oda oluşturup 6 haneli kodu veya linki paylaş (en fazla 4 kişi).</p>
+        </div>
+      </div>
+
+      <div id="menuMessage" class="menu-message"></div>
+    </div>
+  </div>
+
+  <!-- Oyun İçi HUD -->
+  <div id="gameHud" class="game-hud hidden">
+    <div class="hud-top">
+      <div class="stats-bar">
+        <div class="stat-pill"><small id="hudMarketName">Market</small><strong id="hudCash">25.000 TL</strong></div>
+        <div class="stat-pill"><small>Ciro</small><strong id="hudRevenue">0 TL</strong></div>
+        <div class="stat-pill"><small>Net Kâr</small><strong id="hudProfit">0 TL</strong></div>
+        <div class="stat-pill"><small>Memnuniyet</small><strong id="hudSat">%100</strong></div>
+        <div class="stat-pill"><small>Akış</small><strong id="hudTraffic">1.05x</strong></div>
+      </div>
+
+      <div class="top-right-tools">
+        <div id="hudRoomChip" class="room-chip hidden">
+          <span>Oda: <strong id="hudRoomCode">------</strong></span>
+          <button id="btnCopyCode" class="mini-btn" type="button">Link</button>
+        </div>
+        <button id="btnFullscreen" class="mini-btn" type="button">Tam Ekran</button>
+        <button id="btnBackMenu" class="mini-btn" type="button">Menü</button>
+      </div>
+    </div>
+
+    <div id="hudHeld" class="held-pill">Elde: Boş</div>
+
+    <div class="crosshair"></div>
+    <div id="promptBox" class="prompt-box hidden"></div>
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Sağ Yarı Dokunmatik Kamera Çevirme Alanı -->
+    <div id="lookZone" class="look-zone"></div>
+
+    <!-- Sol Alt Sanal Joystick -->
+    <div id="joystickZone" class="joystick-zone">
+      <div class="joystick-base">
+        <div id="joystickThumb" class="joystick-thumb"></div>
+      </div>
+    </div>
+
+    <!-- Sağ Alt Aksiyon Tuşları -->
+    <div class="action-pad">
+      <button id="btnChat" class="action-btn chat-btn hidden" type="button">Sohbet</button>
+      <button id="btnOrder" class="action-btn order-btn" type="button">Sipariş</button>
+      <button id="btnPriceTag" class="action-btn price-btn" type="button" disabled>TL Fiyat</button>
+      <button id="btnInteract" class="action-btn main-btn" type="button" disabled>Etkileşim</button>
+    </div>
+  </div>
+
+  <!-- Fiyat Etiketi Düzenleme Penceresi -->
+  <div id="priceModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="priceTitle">Ürün Fiyat Etiketi</h3>
+          <p id="priceMeta" class="modal-meta">Alış: 5.00 TL • Önerilen: 6.50 TL</p>
+        </div>
+        <span id="priceStatusBadge" class="status-badge">İyi Fiyat</span>
+      </div>
+
+      <input id="priceSlider" class="price-slider" type="range" step="0.10" />
+
+      <div class="price-input-row">
+        <button id="btnPriceMinus" class="step-btn" type="button">-0.50</button>
+        <input id="priceInput" class="text-input price-input" type="number" step="0.10" inputmode="decimal" />
+        <button id="btnPricePlus" class="step-btn" type="button">+0.50</button>
+      </div>
+
+      <div class="quick-row">
+        <button id="btnPriceMin" class="chip-btn" type="button">Min (-%10)</button>
+        <button id="btnPriceRec" class="chip-btn" type="button">Önerilen</button>
+        <button id="btnPriceMax" class="chip-btn" type="button">Max (%150)</button>
+      </div>
+
+      <p id="priceRangeHint" class="range-hint">İzin verilen aralık: 4.50 TL – 7.50 TL</p>
+
+      <div class="impact-grid">
+        <div class="impact-box"><small>Kâr / Zarar</small><strong id="priceProfitPreview">+1.50 TL</strong></div>
+        <div class="impact-box"><small>Alma İhtimali</small><strong id="priceChancePreview">%78</strong></div>
+        <div class="impact-box"><small>Müşteri Akışı</small><strong id="priceTrafficPreview">1.05x</strong></div>
+        <div class="impact-box"><small>Ort. Kâr</small><strong id="priceExpectedPreview">+1.17 TL</strong></div>
+      </div>
+
+      <div class="demand-meter"><div id="priceDemandBar" class="demand-bar"></div></div>
+      <div id="priceError" class="modal-error"></div>
+
+      <div class="btn-row">
+        <button id="btnPriceCancel" class="btn btn-secondary" type="button">İptal</button>
+        <button id="btnPriceSave" class="btn btn-primary" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tedarikçi Sipariş Penceresi -->
+  <div id="orderModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3>Tedarikçi Siparişi</h3>
+          <p class="modal-meta">Satın aldığın koliler sağdaki depo paletine hemen eklenir.</p>
+        </div>
+        <button id="btnOrderClose" class="mini-btn" type="button">Kapat</button>
+      </div>
+      <div id="orderList" class="order-list"></div>
+    </div>
+  </div>
+
+  <!-- Çevrim İçi Oda Sohbet & Oyuncular Penceresi -->
+  <div id="chatModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3>Oda Oyuncuları &amp; Sohbet</h3>
+          <p class="modal-meta">Aynı marketteki en fazla 4 kişi burada görünür.</p>
+        </div>
+        <button id="btnChatClose" class="mini-btn" type="button">Kapat</button>
+      </div>
+      <div id="playerList" class="player-list"></div>
+      <div id="chatMessages" class="chat-messages"></div>
+      <div class="chat-send-row">
+        <input id="chatInput" class="text-input" type="text" maxlength="140" placeholder="Mesaj yaz..." />
+        <button id="btnChatSend" class="btn btn-accent btn-sm" type="button">Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dış Kütüphaneler (CDN - Ek kurulum gerekmez) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- =================================================================
+       BÖLÜM 3: AYARLAR + OYUN KODU (Three.js + NPC + Supabase)
+       ================================================================= -->
+  <script>
+    // =================================================================
+    // 0) TÜM OYUN VE SUPABASE AYARLARI (Sadece burayı düzenlemen yeter!)
+    // =================================================================
+    const GAME_CONFIG = {
+      // Supabase -> Project Settings -> API bölümünden al:
+      // UYARI: service_role anahtarını ASLA buraya koyma, yalnızca anon/public key!
+      SUPABASE_URL: '',
+      SUPABASE_ANON_KEY: '',
+
+      // Fiyat Sınır Kuralları:
+      // 0.90 -> En az maliyetin %90'ı (-%10)
+      // 1.50 -> En fazla maliyetin %150'si (+%50 kâr)
+      // Not: "Maliyet + %150 kâr" (5 TL -> 12.50 TL) istersen 2.50 yaz.
+      MIN_PRICE_MULTIPLIER: 0.90,
+      MAX_PRICE_MULTIPLIER: 1.50,
+
+      STARTING_CASH: 25000,
+      MAX_PLAYERS_PER_ROOM: 4,
+
+      // 6 Başlangıç Ürünü (Raf ve tek sıra depo koli yerleşimi dahil)
+      PRODUCTS: {
+        water: {
+          id: 'water', name: 'Su 0.5L', category: 'İçecek',
+          purchasePrice: 5.00, defaultSalePrice: 6.50,
+          initialShelf: 4, initialCrate: 6, shelfCapacity: 6, crateSize: 6,
+          color: 0x38bdf8, boxColor: 0x0284c7, shape: 'bottle',
+          shelfPos: { x: -4.2, z: -3.8, rotY: 0 },
+          cratePos: { x: 5.1, z: -2.25 }
+        },
+        bread: {
+          id: 'bread', name: 'Ekmek', category: 'Temel Gıda',
+          purchasePrice: 7.00, defaultSalePrice: 9.10,
+          initialShelf: 4, initialCrate: 6, shelfCapacity: 6, crateSize: 6,
+          color: 0xf59e0b, boxColor: 0xb45309, shape: 'box',
+          shelfPos: { x: -1.4, z: -3.8, rotY: 0 },
+          cratePos: { x: 5.1, z: -1.35 }
+        },
+        chips: {
+          id: 'chips', name: 'Cips', category: 'Atıştırmalık',
+          purchasePrice: 16.00, defaultSalePrice: 20.80,
+          initialShelf: 3, initialCrate: 6, shelfCapacity: 6, crateSize: 6,
+          color: 0xef4444, boxColor: 0xb91c1c, shape: 'bag',
+          shelfPos: { x: 1.4, z: -3.8, rotY: 0 },
+          cratePos: { x: 5.1, z: -0.45 }
+        },
+        milk: {
+          id: 'milk', name: 'Süt 1L', category: 'Süt Ürünleri',
+          purchasePrice: 20.00, defaultSalePrice: 26.00,
+          initialShelf: 3, initialCrate: 6, shelfCapacity: 6, crateSize: 6,
+          color: 0xe2e8f0, boxColor: 0x64748b, shape: 'carton',
+          shelfPos: { x: 4.2, z: -3.8, rotY: 0 },
+          cratePos: { x: 5.1, z: 0.45 }
+        },
+        cola: {
+          id: 'cola', name: 'Kola 1L', category: 'İçecek',
+          purchasePrice: 25.00, defaultSalePrice: 32.50,
+          initialShelf: 3, initialCrate: 6, shelfCapacity: 6, crateSize: 6,
+          color: 0x991b1b, boxColor: 0x7f1d1d, shape: 'bottle',
+          shelfPos: { x: -5.6, z: -1.0, rotY: Math.PI / 2 },
+          cratePos: { x: 5.1, z: 1.35 }
+        },
+        cheese: {
+          id: 'cheese', name: 'Peynir', category: 'Süt Ürünleri',
+          purchasePrice: 60.00, defaultSalePrice: 78.00,
+          initialShelf: 2, initialCrate: 6, shelfCapacity: 6, crateSize: 6,
+          color: 0xfacc15, boxColor: 0xa16207, shape: 'box',
+          shelfPos: { x: -5.6, z: 1.5, rotY: Math.PI / 2 },
+          cratePos: { x: 5.1, z: 2.25 }
+        }
+      }
+    };
+
+    (() => {
+      'use strict';
+
+      const CONFIG = GAME_CONFIG;
+      const PRODUCT_IDS = Object.keys(CONFIG.PRODUCTS);
+      const SOLO_SAVE_KEY = 'supermarket_web_solo_v3';
+      const CLIENT_ID_KEY = 'supermarket_web_client_id';
+
+      // Bağlantı koparsa aynı odaya geri dönebilmek için kalıcı tarayıcı kimliği
+      function getOrCreateClientId() {
+        try {
+          let id = localStorage.getItem(CLIENT_ID_KEY);
+          if (!id) {
+            id = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+            localStorage.setItem(CLIENT_ID_KEY, id);
+          }
+          return id;
+        } catch (_) {
+          return 'p_' + Math.random().toString(36).slice(2, 10);
+        }
+      }
+
+      // ===============================================================
+      // 1) YARDIMCI MATEMATİK VE FİYAT -> MÜŞTERİ OLASILIĞI FORMÜLÜ
+      // ===============================================================
+      function round2(n) {
+        return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+      }
+      function clamp(v, min, max) {
+        return Math.min(max, Math.max(min, v));
+      }
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+      function formatTL(val) {
+        return `${round2(val).toFixed(2)} TL`;
+      }
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function getPriceBounds(product, maxMult = state.maxPriceMultiplier) {
+        return {
+          minPrice: round2(product.purchasePrice * CONFIG.MIN_PRICE_MULTIPLIER),
+          maxPrice: round2(product.purchasePrice * maxMult)
+        };
+      }
+
+      /**
+       * Fiyat arttıkça hem müşterinin alma ihtimali hem de markete gelen
+       * müşteri sıklığı düşer. 1.50x ve 2.50x modlarında otomatik ölçeklenir.
+       */
+      function evaluatePrice(product, rawPrice, maxMult = state.maxPriceMultiplier) {
+        const cost = product.purchasePrice;
+        const { minPrice, maxPrice } = getPriceBounds(product, maxMult);
+        const rec = clamp(product.defaultSalePrice, minPrice, maxPrice);
+        const price = clamp(round2(rawPrice), minPrice, maxPrice);
+
+        let buyChance;
+        let trafficMultiplier;
+
+        if (price <= cost) {
+          const t = clamp((price - minPrice) / Math.max(0.01, cost - minPrice), 0, 1);
+          buyChance = lerp(0.98, 0.92, t);
+          trafficMultiplier = lerp(1.65, 1.40, t);
+        } else if (price <= rec) {
+          const t = clamp((price - cost) / Math.max(0.01, rec - cost), 0, 1);
+          buyChance = lerp(0.92, 0.78, t);
+          trafficMultiplier = lerp(1.40, 1.05, t);
+        } else {
+          const t = clamp((price - rec) / Math.max(0.01, maxPrice - rec), 0, 1);
+          const curve = Math.pow(t, 1.2);
+          buyChance = lerp(0.78, 0.18, curve);
+          trafficMultiplier = lerp(1.05, 0.35, curve);
+        }
+
+        const profit = round2(price - cost);
+        const expectedProfit = round2(profit * buyChance);
+        const ratioPercent = round2((price / cost) * 100);
+
+        let label = 'İyi Fiyat';
+        let tone = 'good';
+        if (price < cost) {
+          label = 'Zararına Kampanya';
+          tone = 'loss';
+        } else if (buyChance >= 0.72) {
+          label = 'İyi Fiyat';
+          tone = 'good';
+        } else if (buyChance >= 0.45) {
+          label = 'Biraz Pahalı';
+          tone = 'warn';
+        } else {
+          label = 'Çok Pahalı!';
+          tone = 'bad';
+        }
+
+        return {
+          price, minPrice, maxPrice, profit, expectedProfit, ratioPercent,
+          buyChance: round2(buyChance),
+          trafficMultiplier: round2(trafficMultiplier),
+          label, tone
+        };
+      }
+
+      // Kısa ses efektleri (ek ses dosyası gerektirmez)
+      let audioCtx = null;
+      function playBeep(freq = 660, duration = 0.08) {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = freq;
+          gain.gain.value = 0.05;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // ===============================================================
+      // 2) DOM REFERANSLARI VE OYUN DURUMU
+      // ===============================================================
+      const dom = {
+        canvas: document.getElementById('gameCanvas'),
+        btnTryRotate: document.getElementById('btnTryRotate'),
+        menuOverlay: document.getElementById('menuOverlay'),
+        connBadge: document.getElementById('connBadge'),
+        inputPlayerName: document.getElementById('inputPlayerName'),
+        inputMarketName: document.getElementById('inputMarketName'),
+        inputRoomCode: document.getElementById('inputRoomCode'),
+        inputRoomPass: document.getElementById('inputRoomPass'),
+        btnPlaySolo: document.getElementById('btnPlaySolo'),
+        btnResetSolo: document.getElementById('btnResetSolo'),
+        btnCreateRoom: document.getElementById('btnCreateRoom'),
+        btnJoinRoom: document.getElementById('btnJoinRoom'),
+        menuMessage: document.getElementById('menuMessage'),
+        soloInfoText: document.getElementById('soloInfoText'),
+
+        gameHud: document.getElementById('gameHud'),
+        hudMarketName: document.getElementById('hudMarketName'),
+        hudCash: document.getElementById('hudCash'),
+        hudRevenue: document.getElementById('hudRevenue'),
+        hudProfit: document.getElementById('hudProfit'),
+        hudSat: document.getElementById('hudSat'),
+        hudTraffic: document.getElementById('hudTraffic'),
+        hudRoomChip: document.getElementById('hudRoomChip'),
+        hudRoomCode: document.getElementById('hudRoomCode'),
+        btnCopyCode: document.getElementById('btnCopyCode'),
+        btnFullscreen: document.getElementById('btnFullscreen'),
+        btnBackMenu: document.getElementById('btnBackMenu'),
+        hudHeld: document.getElementById('hudHeld'),
+        promptBox: document.getElementById('promptBox'),
+        toastContainer: document.getElementById('toastContainer'),
+
+        lookZone: document.getElementById('lookZone'),
+        joystickZone: document.getElementById('joystickZone'),
+        joystickThumb: document.getElementById('joystickThumb'),
+        btnChat: document.getElementById('btnChat'),
+        btnOrder: document.getElementById('btnOrder'),
+        btnPriceTag: document.getElementById('btnPriceTag'),
+        btnInteract: document.getElementById('btnInteract'),
+
+        priceModal: document.getElementById('priceModal'),
+        priceTitle: document.getElementById('priceTitle'),
+        priceMeta: document.getElementById('priceMeta'),
+        priceStatusBadge: document.getElementById('priceStatusBadge'),
+        priceSlider: document.getElementById('priceSlider'),
+        btnPriceMinus: document.getElementById('btnPriceMinus'),
+        priceInput: document.getElementById('priceInput'),
+        btnPricePlus: document.getElementById('btnPricePlus'),
+        btnPriceMin: document.getElementById('btnPriceMin'),
+        btnPriceRec: document.getElementById('btnPriceRec'),
+        btnPriceMax: document.getElementById('btnPriceMax'),
+        priceRangeHint: document.getElementById('priceRangeHint'),
+        priceProfitPreview: document.getElementById('priceProfitPreview'),
+        priceChancePreview: document.getElementById('priceChancePreview'),
+        priceTrafficPreview: document.getElementById('priceTrafficPreview'),
+        priceExpectedPreview: document.getElementById('priceExpectedPreview'),
+        priceDemandBar: document.getElementById('priceDemandBar'),
+        priceError: document.getElementById('priceError'),
+        btnPriceCancel: document.getElementById('btnPriceCancel'),
+        btnPriceSave: document.getElementById('btnPriceSave'),
+
+        orderModal: document.getElementById('orderModal'),
+        btnOrderClose: document.getElementById('btnOrderClose'),
+        orderList: document.getElementById('orderList'),
+
+        chatModal: document.getElementById('chatModal'),
+        btnChatClose: document.getElementById('btnChatClose'),
+        playerList: document.getElementById('playerList'),
+        chatMessages: document.getElementById('chatMessages'),
+        chatInput: document.getElementById('chatInput'),
+        btnChatSend: document.getElementById('btnChatSend')
+      };
+
+      if (!window.THREE) {
+        dom.menuMessage.textContent = '3D kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.';
+        return;
+      }
+
+      // Davet linkinden ?room=XXXXXX geldiyse otomatik doldur
+      const urlRoom = new URLSearchParams(window.location.search).get('room');
+      if (urlRoom) dom.inputRoomCode.value = urlRoom.trim().toUpperCase().slice(0, 6);
+
+      const state = {
+        started: false,
+        mode: 'solo', // 'solo' | 'online'
+        isHost: true,
+        roomCode: null,
+        marketName: 'Köşe Market',
+        playerName: 'Kasiyer',
+        clientId: getOrCreateClientId(),
+        maxPriceMultiplier: CONFIG.MAX_PRICE_MULTIPLIER,
+
+        cashBalance: CONFIG.STARTING_CASH,
+        dailyRevenue: 0,
+        dailyExpenses: 0,
+        satisfaction: 100,
+
+        products: {},
+        roomPlayers: [],
+        heldProductId: null,
+        heldQty: 0,
+
+        target: null,
+        editingProductId: null,
+        modalOpen: false,
+
+        npcSpawnTimer: 1.5,
+        npcSeq: 1
+      };
+
+      const maxPctLabel = Math.round(CONFIG.MAX_PRICE_MULTIPLIER * 100);
+      dom.soloInfoText.textContent = `Otomatik kayıt aktif. Fiyat sınırı: maliyetin %${Math.round(CONFIG.MIN_PRICE_MULTIPLIER * 100)}'ı – %${maxPctLabel}'i.`;
+      dom.btnPriceMax.textContent = `Max (%${maxPctLabel})`;
+
+      function initDefaultProducts() {
+        state.products = {};
+        for (const id of PRODUCT_IDS) {
+          const def = CONFIG.PRODUCTS[id];
+          state.products[id] = {
+            salePrice: clamp(
+              def.defaultSalePrice,
+              def.purchasePrice * CONFIG.MIN_PRICE_MULTIPLIER,
+              def.purchasePrice * state.maxPriceMultiplier
+            ),
+            shelfStock: def.initialShelf,
+            crateStock: def.initialCrate,
+            soldCount: 0
+          };
+        }
+      }
+      initDefaultProducts();
+
+      function saveSoloState() {
+        if (state.mode !== 'solo') return;
+        try {
+          localStorage.setItem(SOLO_SAVE_KEY, JSON.stringify({
+            marketName: state.marketName,
+            cashBalance: state.cashBalance,
+            dailyRevenue: state.dailyRevenue,
+            dailyExpenses: state.dailyExpenses,
+            satisfaction: state.satisfaction,
+            products: state.products
+          }));
+        } catch (_) {}
+      }
+
+      function loadSoloState() {
+        try {
+          const raw = localStorage.getItem(SOLO_SAVE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          state.marketName = parsed.marketName || 'Köşe Market';
+          state.cashBalance = Number(parsed.cashBalance ?? CONFIG.STARTING_CASH);
+          state.dailyRevenue = Number(parsed.dailyRevenue ?? 0);
+          state.dailyExpenses = Number(parsed.dailyExpenses ?? 0);
+          state.satisfaction = Number(parsed.satisfaction ?? 100);
+          initDefaultProducts();
+          for (const id of PRODUCT_IDS) {
+            if (parsed.products && parsed.products[id]) {
+              const p = parsed.products[id];
+              const { minPrice, maxPrice } = getPriceBounds(CONFIG.PRODUCTS[id], CONFIG.MAX_PRICE_MULTIPLIER);
+              state.products[id] = {
+                salePrice: clamp(Number(p.salePrice), minPrice, maxPrice),
+                shelfStock: clamp(Number(p.shelfStock), 0, CONFIG.PRODUCTS[id].shelfCapacity),
+                crateStock: Math.max(0, Number(p.crateStock)),
+                soldCount: Math.max(0, Number(p.soldCount || 0))
+              };
+            }
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      const hasSupabase = Boolean(
+        CONFIG.SUPABASE_URL.trim() &&
+        CONFIG.SUPABASE_ANON_KEY.trim() &&
+        window.supabase
+      );
+      const supabaseClient = hasSupabase
+        ? window.supabase.createClient(CONFIG.SUPABASE_URL.trim(), CONFIG.SUPABASE_ANON_KEY.trim())
+        : null;
+
+      if (supabaseClient) {
+        dom.connBadge.textContent = 'Supabase Hazır';
+        dom.connBadge.classList.add('online');
+      } else {
+        dom.connBadge.textContent = 'Yerel Mod (Ayar boş)';
+      }
+
+      let realtimeChannel = null;
+      let broadcastTimer = 0;
+      let heartbeatTimer = 0;
+
+      // ===============================================================
+      // 3) THREE.JS 3D MARKET SAHNESİ
+      // ===============================================================
+      const renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xe2e8f0);
+      scene.fog = new THREE.Fog(0xe2e8f0, 11, 28);
+
+      const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 45);
+      camera.rotation.order = 'YXZ';
+
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.95));
+      const sunLight = new THREE.DirectionalLight(0xfff7ed, 0.72);
+      sunLight.position.set(4, 9, 5);
+      scene.add(sunLight);
+
+      function makeFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillRect(128, 128, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(7, 6);
+        return tex;
+      }
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 11),
+        new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.48 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.92 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.5 });
+
+      function addWall(w, h, d, x, y, z) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+        m.position.set(x, y, z);
+        scene.add(m);
+      }
+      addWall(14, 3.6, 0.2, 0, 1.8, -5.5);
+      addWall(0.2, 3.6, 11, -7, 1.8, 0);
+      addWall(0.2, 3.6, 11, 7, 1.8, 0);
+      addWall(5.2, 3.6, 0.2, -4.4, 1.8, 5.5);
+      addWall(5.2, 3.6, 0.2, 4.4, 1.8, 5.5);
+
+      const doorGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 2.8, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.42 })
+      );
+      doorGlass.position.set(0, 1.4, 5.5);
+      scene.add(doorGlass);
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(14, 0.28, 0.24), accentMat);
+      strip.position.set(0, 3.3, -5.42);
+      scene.add(strip);
+
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 11),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide })
+      );
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.y = 3.6;
+      scene.add(ceiling);
+
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      for (const lz of [-2.8, 0.2, 3.0]) {
+        for (const lx of [-3.4, 3.4]) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.05, 0.2), ledMat);
+          lamp.position.set(lx, 3.56, lz);
+          scene.add(lamp);
+        }
+      }
+
+      // Kasa Bankosu (Ön Sol)
+      const counter = new THREE.Group();
+      const cBody = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.92, 0.85),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 })
+      );
+      cBody.position.y = 0.46;
+      const cTop = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 0.08, 0.92),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 })
+      );
+      cTop.position.y = 0.94;
+      const posMonitor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.28, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1 })
+      );
+      posMonitor.position.set(0.35, 1.22, 0);
+      counter.add(cBody, cTop, posMonitor);
+      counter.position.set(-2.5, 0, 3.7);
+      scene.add(counter);
+
+      // Sağdaki Tek Sıra Depo Paleti (tüm koliler rahat görünür)
+      const pallet = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 0.14, 5.6),
+        new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.85 })
+      );
+      pallet.position.set(5.1, 0.07, 0);
+      scene.add(pallet);
+
+      const interactables = [];
+      const shelfVisuals = {};
+
+      function makeTagTexture(productId) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 128;
+        const tex = new THREE.CanvasTexture(canvas);
+        return { canvas, tex, productId };
+      }
+
+      function redrawPriceTag(tag) {
+        const { canvas, tex, productId } = tag;
+        const ctx = canvas.getContext('2d');
+        const def = CONFIG.PRODUCTS[productId];
+        const price = state.products[productId].salePrice;
+        const info = evaluatePrice(def, price);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 256, 128);
+
+        ctx.fillStyle =
+          info.tone === 'loss' ? '#0284c7' :
+          info.tone === 'good' ? '#16a34a' :
+          info.tone === 'warn' ? '#d97706' : '#dc2626';
+        ctx.fillRect(0, 0, 256, 32);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${def.name} • Alış ${def.purchasePrice.toFixed(0)} TL`, 128, 22);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 46px sans-serif';
+        ctx.fillText(`${price.toFixed(2)} TL`, 128, 86);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(`Alma Şansı: %${Math.round(info.buyChance * 100)}`, 128, 114);
+        tex.needsUpdate = true;
+      }
+
+      function redrawCrateTag(tag) {
+        const { canvas, tex, productId } = tag;
+        const ctx = canvas.getContext('2d');
+        const def = CONFIG.PRODUCTS[productId];
+        const qty = state.products[productId].crateStock;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(def.name, 128, 48);
+        ctx.fillStyle = qty > 0 ? '#4ade80' : '#f87171';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText(`Koli: ${qty}`, 128, 98);
+        tex.needsUpdate = true;
+      }
+
+      function buildProductMesh(def) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35 });
+        if (def.shape === 'bottle') {
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.34, 10), mat);
+          b.position.y = 0.17;
+          const cap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8),
+            new THREE.MeshStandardMaterial({ color: 0xffffff })
+          );
+          cap.position.y = 0.36;
+          g.add(b, cap);
+        } else if (def.shape === 'carton') {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.18), mat);
+          m.position.y = 0.17;
+          const top = new THREE.Mesh(
+            new THREE.BoxGeometry(0.19, 0.05, 0.19),
+            new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+          );
+          top.position.y = 0.34;
+          g.add(m, top);
+        } else if (def.shape === 'bag') {
+          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.1), mat);
+          bag.position.y = 0.15;
+          g.add(bag);
+        } else {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.17, 0.2), mat);
+          box.position.y = 0.085;
+          g.add(box);
+        }
+        return g;
+      }
+
+      function buildMarketProps() {
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 });
+        const plankMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 });
+
+        for (const id of PRODUCT_IDS) {
+          const def = CONFIG.PRODUCTS[id];
+
+          const shelfGroup = new THREE.Group();
+          shelfGroup.position.set(def.shelfPos.x, 0, def.shelfPos.z);
+          shelfGroup.rotation.y = def.shelfPos.rotY;
+
+          const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 0.1), frameMat);
+          back.position.set(0, 0.95, -0.35);
+          back.userData = { type: 'shelf', productId: id };
+          shelfGroup.add(back);
+          interactables.push(back);
+
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.8), plankMat);
+          plank.position.set(0, 1.0, 0.05);
+          plank.userData = { type: 'shelf', productId: id };
+          shelfGroup.add(plank);
+          interactables.push(plank);
+
+          const lower = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.8), plankMat);
+          lower.position.set(0, 0.35, 0.05);
+          shelfGroup.add(lower);
+
+          const priceTag = makeTagTexture(id);
+          const tagMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.95, 0.47),
+            new THREE.MeshBasicMaterial({ map: priceTag.tex })
+          );
+          tagMesh.position.set(0, 0.94, 0.47);
+          tagMesh.userData = { type: 'priceTag', productId: id };
+          shelfGroup.add(tagMesh);
+          interactables.push(tagMesh);
+
+          const slots = [];
+          for (let i = 0; i < def.shelfCapacity; i++) {
+            const item = buildProductMesh(def);
+            const col = i % 3;
+            const row = Math.floor(i / 3);
+            item.position.set((col - 1) * 0.48, 1.04, 0.17 - row * 0.28);
+            shelfGroup.add(item);
+            slots.push(item);
+          }
+          scene.add(shelfGroup);
+
+          const crateGroup = new THREE.Group();
+          crateGroup.position.set(def.cratePos.x, 0.14, def.cratePos.z);
+
+          const crateBox = new THREE.Mesh(
+            new THREE.BoxGeometry(0.68, 0.56, 0.68),
+            new THREE.MeshStandardMaterial({ color: def.boxColor, roughness: 0.75 })
+          );
+          crateBox.position.y = 0.28;
+          crateBox.userData = { type: 'crate', productId: id };
+          crateGroup.add(crateBox);
+          interactables.push(crateBox);
+
+          const crateTag = makeTagTexture(id);
+          const crateLabel = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.62, 0.31),
+            new THREE.MeshBasicMaterial({ map: crateTag.tex })
+          );
+          crateLabel.position.set(-0.35, 0.34, 0);
+          crateLabel.rotation.y = -Math.PI / 2;
+          crateLabel.userData = { type: 'crate', productId: id };
+          crateGroup.add(crateLabel);
+          interactables.push(crateLabel);
+
+          scene.add(crateGroup);
+
+          shelfVisuals[id] = { priceTag, crateTag, slots, crateBox };
+        }
+      }
+      buildMarketProps();
+
+      function avgTrafficMultiplier() {
+        let sum = 0;
+        for (const id of PRODUCT_IDS) {
+          sum += evaluatePrice(CONFIG.PRODUCTS[id], state.products[id].salePrice).trafficMultiplier;
+        }
+        return round2(sum / PRODUCT_IDS.length);
+      }
+
+      function updateHud() {
+        dom.hudMarketName.textContent = state.marketName;
+        dom.hudCash.textContent = formatTL(state.cashBalance);
+        dom.hudRevenue.textContent = formatTL(state.dailyRevenue);
+        dom.hudProfit.textContent = formatTL(state.dailyRevenue - state.dailyExpenses);
+        dom.hudSat.textContent = `%${Math.round(state.satisfaction)}`;
+        dom.hudTraffic.textContent = `${avgTrafficMultiplier().toFixed(2)}x`;
+        dom.hudHeld.textContent = state.heldQty > 0 && state.heldProductId
+          ? `Elde: ${CONFIG.PRODUCTS[state.heldProductId].name} x${state.heldQty}`
+          : 'Elde: Boş';
+      }
+
+      function refreshVisuals() {
+        for (const id of PRODUCT_IDS) {
+          const p = state.products[id];
+          const vis = shelfVisuals[id];
+          vis.slots.forEach((mesh, idx) => { mesh.visible = idx < p.shelfStock; });
+          vis.crateBox.material.opacity = p.crateStock > 0 ? 1 : 0.35;
+          vis.crateBox.material.transparent = p.crateStock <= 0;
+          redrawPriceTag(vis.priceTag);
+          redrawCrateTag(vis.crateTag);
+        }
+        updateHud();
+      }
+
+      function addToast(text, tone = 'good') {
+        const el = document.createElement('div');
+        el.className = `toast ${tone}`;
+        el.textContent = text;
+        dom.toastContainer.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+        while (dom.toastContainer.children.length > 4) {
+          dom.toastContainer.firstChild.remove();
+        }
+      }
+
+      refreshVisuals();
+
+      // ===============================================================
+      // 4) OYUNCU HAREKETİ, DOKUNMATİK JOYSTICK VE ÇARPIŞMA KONTROLÜ
+      // ===============================================================
+      const player = { x: 0.4, y: 1.62, z: 2.3, yaw: 0, pitch: -0.05, speed: 4.1 };
+      const keys = {};
+      const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 34 };
+      const look = { active: false, id: null, lastX: 0, lastY: 0 };
+
+      function resolveCounterCollision() {
+        // Kasa bankosunun içinden yürümeyi engelle
+        const minX = -4.0, maxX = -1.0, minZ = 2.88, maxZ = 4.52;
+        if (player.x > minX && player.x < maxX && player.z > minZ && player.z < maxZ) {
+          const pushLeft = player.x - minX;
+          const pushRight = maxX - player.x;
+          const pushFront = player.z - minZ;
+          const minPush = Math.min(pushLeft, pushRight, pushFront);
+          if (minPush === pushFront) player.z = minZ;
+          else if (minPush === pushLeft) player.x = minX;
+          else player.x = maxX;
+        }
+      }
+
+      function closeAllModals() {
+        if (!state.modalOpen) return;
+        closePriceModal();
+        closeOrderModal();
+        closeChatModal();
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape' && state.modalOpen) {
+          closeAllModals();
+          return;
+        }
+        if (!state.started || state.modalOpen) return;
+        keys[e.code] = true;
+        if (e.code === 'KeyE') runPrimaryAction();
+        if (e.code === 'KeyF' && state.target) openPriceModal(state.target.productId);
+        if (e.code === 'KeyO') openOrderModal();
+        if (e.code === 'KeyT' && state.mode === 'online') openChatModal();
+      });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+      dom.joystickZone.addEventListener('pointerdown', (e) => {
+        if (!state.started || state.modalOpen) return;
+        joy.active = true;
+        joy.id = e.pointerId;
+        dom.joystickZone.setPointerCapture(e.pointerId);
+        moveJoystick(e.clientX, e.clientY);
+      });
+      dom.joystickZone.addEventListener('pointermove', (e) => {
+        if (joy.active && e.pointerId === joy.id) moveJoystick(e.clientX, e.clientY);
+      });
+      function stopJoystick(e) {
+        if (!joy.active || (e && e.pointerId !== joy.id)) return;
+        joy.active = false;
+        joy.id = null;
+        joy.dx = 0;
+        joy.dy = 0;
+        dom.joystickThumb.style.transform = 'translate(-50%, -50%)';
+      }
+      dom.joystickZone.addEventListener('pointerup', stopJoystick);
+      dom.joystickZone.addEventListener('pointercancel', stopJoystick);
+
+      function moveJoystick(cx, cy) {
+        const rect = dom.joystickZone.getBoundingClientRect();
+        let dx = cx - (rect.left + rect.width / 2);
+        let dy = cy - (rect.top + rect.height / 2);
+        const len = Math.hypot(dx, dy);
+        if (len > joy.maxR) {
+          dx = (dx / len) * joy.maxR;
+          dy = (dy / len) * joy.maxR;
+        }
+        joy.dx = dx / joy.maxR;
+        joy.dy = dy / joy.maxR;
+        dom.joystickThumb.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      }
+
+      dom.lookZone.addEventListener('pointerdown', (e) => {
+        if (!state.started || state.modalOpen) return;
+        look.active = true;
+        look.id = e.pointerId;
+        look.lastX = e.clientX;
+        look.lastY = e.clientY;
+        dom.lookZone.setPointerCapture(e.pointerId);
+      });
+      dom.lookZone.addEventListener('pointermove', (e) => {
+        if (!look.active || e.pointerId !== look.id) return;
+        player.yaw -= (e.clientX - look.lastX) * 0.0055;
+        player.pitch = clamp(player.pitch - (e.clientY - look.lastY) * 0.0045, -1.0, 1.0);
+        look.lastX = e.clientX;
+        look.lastY = e.clientY;
+      });
+      function stopLook(e) {
+        if (!look.active || (e && e.pointerId !== look.id)) return;
+        look.active = false;
+        look.id = null;
+      }
+      dom.lookZone.addEventListener('pointerup', stopLook);
+      dom.lookZone.addEventListener('pointercancel', stopLook);
+
+      // ===============================================================
+      // 5) NIŞANGAH (RAYCAST) VE ÜRÜN ETKİLEŞİMİ
+      // ===============================================================
+      const raycaster = new THREE.Raycaster();
+      const centerPoint = new THREE.Vector2(0, 0);
+
+      function updateTarget() {
+        if (!state.started || state.modalOpen) {
+          state.target = null;
+          dom.promptBox.classList.add('hidden');
+          dom.btnInteract.disabled = true;
+          dom.btnPriceTag.disabled = true;
+          return;
+        }
+
+        raycaster.setFromCamera(centerPoint, camera);
+        const hits = raycaster.intersectObjects(interactables, false);
+        if (hits.length === 0 || hits[0].distance > 4.8) {
+          state.target = null;
+          dom.promptBox.classList.add('hidden');
+          dom.btnInteract.textContent = 'Etkileşim';
+          dom.btnInteract.disabled = true;
+          dom.btnPriceTag.disabled = true;
+          return;
+        }
+
+        const data = hits[0].object.userData;
+        const def = CONFIG.PRODUCTS[data.productId];
+        const p = state.products[data.productId];
+        state.target = data;
+
+        dom.promptBox.classList.remove('hidden');
+        dom.btnPriceTag.disabled = false;
+
+        if (data.type === 'crate') {
+          dom.promptBox.textContent = `${def.name} Kolisi (Stok: ${p.crateStock})`;
+          dom.btnInteract.textContent = 'Koliden Al';
+          dom.btnInteract.disabled = state.heldQty > 0 || p.crateStock <= 0;
+        } else if (state.heldQty > 0 && state.heldProductId === data.productId) {
+          dom.promptBox.textContent = `${def.name} Rafı (${p.shelfStock}/${def.shelfCapacity}) • ${formatTL(p.salePrice)}`;
+          dom.btnInteract.textContent = 'Rafa Diz';
+          dom.btnInteract.disabled = p.shelfStock >= def.shelfCapacity;
+        } else {
+          dom.promptBox.textContent = `${def.name} • ${formatTL(p.salePrice)} • Raf ${p.shelfStock}/${def.shelfCapacity}`;
+          dom.btnInteract.textContent = state.heldQty === 0 ? 'Raftan Al' : 'Farklı Ürün';
+          dom.btnInteract.disabled = state.heldQty > 0 || p.shelfStock <= 0;
+        }
+      }
+
+      async function runPrimaryAction() {
+        if (!state.target || state.modalOpen) return;
+        const { type, productId } = state.target;
+        const def = CONFIG.PRODUCTS[productId];
+        const p = state.products[productId];
+
+        if (type === 'crate') {
+          if (state.heldQty > 0 || p.crateStock <= 0) return;
+          if (state.mode === 'solo') {
+            p.crateStock -= 1;
+            saveSoloState();
+          }
+          state.heldProductId = productId;
+          state.heldQty = 1;
+          playBeep(520, 0.07);
+          refreshVisuals();
+          return;
+        }
+
+        if (state.heldQty > 0 && state.heldProductId === productId) {
+          if (p.shelfStock >= def.shelfCapacity) return;
+          if (state.mode === 'online') {
+            const { error } = await supabaseClient.rpc('transfer_stock', {
+              p_room_code: state.roomCode,
+              p_product_id: productId,
+              p_direction: 'to_shelf'
+            });
+            if (error) {
+              state.heldProductId = null;
+              state.heldQty = 0;
+              addToast(error.message, 'bad');
+              updateHud();
+              return;
+            }
+          } else {
+            p.shelfStock += 1;
+            saveSoloState();
+          }
+          state.heldProductId = null;
+          state.heldQty = 0;
+          playBeep(680, 0.07);
+          refreshVisuals();
+          return;
+        }
+
+        if (state.heldQty === 0 && p.shelfStock > 0) {
+          if (state.mode === 'online') {
+            const { error } = await supabaseClient.rpc('transfer_stock', {
+              p_room_code: state.roomCode,
+              p_product_id: productId,
+              p_direction: 'to_crate'
+            });
+            if (error) {
+              addToast(error.message, 'bad');
+              return;
+            }
+            addToast(`${def.name} depoya geri alındı.`);
+          } else {
+            p.shelfStock -= 1;
+            state.heldProductId = productId;
+            state.heldQty = 1;
+            saveSoloState();
+          }
+          playBeep(440, 0.07);
+          refreshVisuals();
+        }
+      }
+
+      dom.btnInteract.addEventListener('click', runPrimaryAction);
+      dom.btnPriceTag.addEventListener('click', () => {
+        if (state.target) openPriceModal(state.target.productId);
+      });
+
+      // ===============================================================
+      // 6) FİYAT ETİKETİ MODALI
+      // ===============================================================
+      function openPriceModal(productId) {
+        const def = CONFIG.PRODUCTS[productId];
+        const p = state.products[productId];
+        const { minPrice, maxPrice } = getPriceBounds(def);
+        const maxPct = Math.round(state.maxPriceMultiplier * 100);
+
+        state.editingProductId = productId;
+        state.modalOpen = true;
+        stopJoystick();
+        stopLook();
+
+        dom.priceTitle.textContent = `${def.name} Fiyat Etiketi`;
+        dom.priceMeta.textContent = `Alış: ${formatTL(def.purchasePrice)} • Önerilen: ${formatTL(def.defaultSalePrice)}`;
+        dom.priceRangeHint.textContent = `İzin verilen aralık: ${formatTL(minPrice)} (%${Math.round(CONFIG.MIN_PRICE_MULTIPLIER * 100)}) – ${formatTL(maxPrice)} (%${maxPct})`;
+        dom.btnPriceMax.textContent = `Max (%${maxPct})`;
+
+        dom.priceSlider.min = minPrice.toFixed(2);
+        dom.priceSlider.max = maxPrice.toFixed(2);
+        dom.priceSlider.value = p.salePrice.toFixed(2);
+        dom.priceInput.min = minPrice.toFixed(2);
+        dom.priceInput.max = maxPrice.toFixed(2);
+        dom.priceInput.value = p.salePrice.toFixed(2);
+        dom.priceError.textContent = '';
+
+        dom.priceModal.classList.remove('hidden');
+        updatePricePreview(p.salePrice);
+      }
+
+      function closePriceModal() {
+        state.modalOpen = false;
+        state.editingProductId = null;
+        dom.priceModal.classList.add('hidden');
+      }
+
+      function updatePricePreview(rawValue) {
+        const id = state.editingProductId;
+        if (!id) return;
+        const def = CONFIG.PRODUCTS[id];
+        const { minPrice, maxPrice } = getPriceBounds(def);
+        const val = Number(rawValue);
+
+        if (Number.isNaN(val)) {
+          dom.priceError.textContent = 'Geçerli bir fiyat gir.';
+          return;
+        }
+
+        const info = evaluatePrice(def, val);
+        const pSign = info.profit >= 0 ? '+' : '';
+        const eSign = info.expectedProfit >= 0 ? '+' : '';
+
+        dom.priceProfitPreview.textContent = `${pSign}${info.profit.toFixed(2)} TL`;
+        dom.priceChancePreview.textContent = `%${Math.round(info.buyChance * 100)}`;
+        dom.priceTrafficPreview.textContent = `${info.trafficMultiplier.toFixed(2)}x`;
+        dom.priceExpectedPreview.textContent = `${eSign}${info.expectedProfit.toFixed(2)} TL`;
+
+        dom.priceStatusBadge.textContent = `${info.label} (%${info.ratioPercent.toFixed(0)})`;
+        dom.priceStatusBadge.className = `status-badge ${info.tone === 'good' ? '' : info.tone}`;
+
+        dom.priceDemandBar.style.width = `${Math.round(info.buyChance * 100)}%`;
+        dom.priceDemandBar.style.background =
+          info.tone === 'loss' ? '#0ea5e9' :
+          info.tone === 'good' ? '#22c55e' :
+          info.tone === 'warn' ? '#f59e0b' : '#ef4444';
+
+        dom.priceError.textContent = (val < minPrice || val > maxPrice)
+          ? `Sınır dışı! ${formatTL(minPrice)} – ${formatTL(maxPrice)} arası olmalı.`
+          : '';
+      }
+
+      function setModalPrice(nextVal) {
+        if (!state.editingProductId) return;
+        const { minPrice, maxPrice } = getPriceBounds(CONFIG.PRODUCTS[state.editingProductId]);
+        const clamped = clamp(round2(nextVal), minPrice, maxPrice).toFixed(2);
+        dom.priceInput.value = clamped;
+        dom.priceSlider.value = clamped;
+        updatePricePreview(clamped);
+      }
+
+      async function savePriceFromModal() {
+        const id = state.editingProductId;
+        if (!id) return;
+        const def = CONFIG.PRODUCTS[id];
+        const { minPrice, maxPrice } = getPriceBounds(def);
+        const parsed = round2(parseFloat(String(dom.priceInput.value).replace(',', '.')));
+
+        if (Number.isNaN(parsed) || parsed < minPrice || parsed > maxPrice) {
+          dom.priceError.textContent = `Fiyat ${formatTL(minPrice)} ile ${formatTL(maxPrice)} arası olmalı.`;
+          return;
+        }
+
+        if (state.mode === 'online') {
+          const { error } = await supabaseClient.rpc('update_product_price', {
+            p_room_code: state.roomCode,
+            p_product_id: id,
+            p_new_price: parsed
+          });
+          if (error) {
+            dom.priceError.textContent = error.message;
+            return;
+          }
+        }
+
+        state.products[id].salePrice = parsed;
+        if (state.mode === 'solo') saveSoloState();
+        playBeep(780, 0.08);
+        addToast(`${def.name} fiyatı ${formatTL(parsed)} oldu.`);
+        refreshVisuals();
+        closePriceModal();
+      }
+
+      dom.priceSlider.addEventListener('input', () => {
+        dom.priceInput.value = Number(dom.priceSlider.value).toFixed(2);
+        updatePricePreview(dom.priceSlider.value);
+      });
+      dom.priceInput.addEventListener('input', () => {
+        const val = parseFloat(String(dom.priceInput.value).replace(',', '.'));
+        if (!Number.isNaN(val)) dom.priceSlider.value = val;
+        updatePricePreview(val);
+      });
+      dom.priceInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') savePriceFromModal();
+      });
+      dom.btnPriceMinus.addEventListener('click', () => setModalPrice((parseFloat(dom.priceInput.value) || 0) - 0.5));
+      dom.btnPricePlus.addEventListener('click', () => setModalPrice((parseFloat(dom.priceInput.value) || 0) + 0.5));
+      dom.btnPriceMin.addEventListener('click', () => setModalPrice(getPriceBounds(CONFIG.PRODUCTS[state.editingProductId]).minPrice));
+      dom.btnPriceRec.addEventListener('click', () => setModalPrice(CONFIG.PRODUCTS[state.editingProductId].defaultSalePrice));
+      dom.btnPriceMax.addEventListener('click', () => setModalPrice(getPriceBounds(CONFIG.PRODUCTS[state.editingProductId]).maxPrice));
+      dom.btnPriceCancel.addEventListener('click', closePriceModal);
+      dom.btnPriceSave.addEventListener('click', savePriceFromModal);
+
+      // ===============================================================
+      // 7) TEDARİKÇİ SİPARİŞ MODALI
+      // ===============================================================
+      function openOrderModal() {
+        state.modalOpen = true;
+        stopJoystick();
+        stopLook();
+        renderOrders();
+        dom.orderModal.classList.remove('hidden');
+      }
+      function closeOrderModal() {
+        state.modalOpen = false;
+        dom.orderModal.classList.add('hidden');
+      }
+
+      function renderOrders() {
+        dom.orderList.innerHTML = '';
+        for (const id of PRODUCT_IDS) {
+          const def = CONFIG.PRODUCTS[id];
+          const p = state.products[id];
+          const cost = round2(def.purchasePrice * def.crateSize);
+
+          const card = document.createElement('div');
+          card.className = 'order-item';
+
+          const info = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = `${def.name} (${def.crateSize} ad.)`;
+          const meta = document.createElement('small');
+          meta.textContent = `Depo: ${p.crateStock} • Raf: ${p.shelfStock}/${def.shelfCapacity} • Birim: ${def.purchasePrice.toFixed(0)} TL`;
+          info.append(title, meta);
+
+          const buyBtn = document.createElement('button');
+          buyBtn.type = 'button';
+          buyBtn.className = 'btn btn-accent btn-sm';
+          buyBtn.textContent = formatTL(cost);
+          buyBtn.addEventListener('click', () => orderCrate(id));
+
+          card.append(info, buyBtn);
+          dom.orderList.appendChild(card);
+        }
+      }
+
+      async function orderCrate(productId) {
+        const def = CONFIG.PRODUCTS[productId];
+        const cost = round2(def.purchasePrice * def.crateSize);
+
+        if (state.mode === 'online') {
+          const { error } = await supabaseClient.rpc('order_crate', {
+            p_room_code: state.roomCode,
+            p_product_id: productId
+          });
+          if (error) {
+            addToast(error.message, 'bad');
+            return;
+          }
+          playBeep(490, 0.08);
+          addToast(`${def.name} kolisi sipariş edildi (-${formatTL(cost)})`);
+          return;
+        }
+
+        if (state.cashBalance < cost) {
+          addToast('Yetersiz bakiye!', 'bad');
+          return;
+        }
+        state.cashBalance = round2(state.cashBalance - cost);
+        state.dailyExpenses = round2(state.dailyExpenses + cost);
+        state.products[productId].crateStock += def.crateSize;
+        saveSoloState();
+        playBeep(490, 0.08);
+        addToast(`${def.name} kolisi depoya indi (-${formatTL(cost)})`);
+        refreshVisuals();
+        renderOrders();
+      }
+
+      dom.btnOrder.addEventListener('click', openOrderModal);
+      dom.btnOrderClose.addEventListener('click', closeOrderModal);
+
+      // ===============================================================
+      // 8) NPC MÜŞTERİ YAPAY ZEKÂSI
+      // ===============================================================
+      const npcMeshes = new Map();
+      const hostNpcs = [];
+      const remotePeers = new Map();
+
+      function makePersonMesh(color) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.28, 1.05, 10),
+          new THREE.MeshStandardMaterial({ color, roughness: 0.65 })
+        );
+        body.position.y = 0.72;
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.19, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 })
+        );
+        head.position.y = 1.46;
+        g.add(body, head);
+        scene.add(g);
+        return g;
+      }
+
+      function spawnNpc() {
+        const stocked = PRODUCT_IDS.filter((id) => state.products[id].shelfStock > 0);
+        if (stocked.length === 0) return;
+
+        const chosenId = stocked[Math.floor(Math.random() * stocked.length)];
+        const colors = [0x6366f1, 0xec4899, 0x14b8a6, 0xf97316, 0x8b5cf6];
+        hostNpcs.push({
+          id: state.npcSeq++,
+          productId: chosenId,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          x: 0, z: 4.9, phase: 'to_shelf', wait: 0
+        });
+      }
+
+      async function safeAdjustSatisfaction(delta) {
+        if (state.mode === 'online') {
+          try {
+            await supabaseClient.rpc('adjust_satisfaction', { p_room_code: state.roomCode, p_delta: delta });
+          } catch (_) {}
+        } else {
+          state.satisfaction = clamp(state.satisfaction + delta, 0, 100);
+          saveSoloState();
+        }
+      }
+
+      async function decidePurchase(npc) {
+        const def = CONFIG.PRODUCTS[npc.productId];
+        const p = state.products[npc.productId];
+        const info = evaluatePrice(def, p.salePrice);
+
+        if (p.shelfStock <= 0) {
+          addToast(`Müşteri ${def.name} bulamadı!`, 'warn');
+          safeAdjustSatisfaction(-2);
+          npc.phase = 'to_exit';
+          return;
+        }
+
+        if (Math.random() > info.buyChance) {
+          addToast(`Müşteri ${def.name}'i pahalı buldu! (${formatTL(p.salePrice)})`, 'bad');
+          safeAdjustSatisfaction(-1.5);
+          updateHud();
+          npc.phase = 'to_exit';
+          return;
+        }
+
+        if (state.mode === 'online') {
+          const { data, error } = await supabaseClient.rpc('record_shelf_sale', {
+            p_room_code: state.roomCode,
+            p_product_id: npc.productId
+          });
+          if (!error && data && data.ok) {
+            playBeep(880, 0.06);
+            addToast(`+${formatTL(data.amount)} • ${def.name} satıldı`);
+            npc.phase = 'to_checkout';
+          } else {
+            npc.phase = 'to_exit';
+          }
+          return;
+        }
+
+        p.shelfStock -= 1;
+        p.soldCount += 1;
+        state.cashBalance = round2(state.cashBalance + p.salePrice);
+        state.dailyRevenue = round2(state.dailyRevenue + p.salePrice);
+        state.satisfaction = clamp(state.satisfaction + 0.5, 0, 100);
+        saveSoloState();
+        playBeep(880, 0.06);
+        addToast(`+${formatTL(p.salePrice)} • ${def.name} satıldı`);
+        npc.phase = 'to_checkout';
+        refreshVisuals();
+      }
+
+      function stepTowards(npc, tx, tz, speed, dt) {
+        const dx = tx - npc.x;
+        const dz = tz - npc.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.14) return true;
+        npc.x += (dx / dist) * speed * dt;
+        npc.z += (dz / dist) * speed * dt;
+        return false;
+      }
+
+      function updateHostNpcs(dt) {
+        const traffic = avgTrafficMultiplier();
+        state.npcSpawnTimer -= dt;
+        if (state.npcSpawnTimer <= 0 && hostNpcs.length < 5) {
+          spawnNpc();
+          state.npcSpawnTimer = clamp(7.2 / Math.max(0.3, traffic), 2.8, 20.0);
+        }
+
+        for (let i = hostNpcs.length - 1; i >= 0; i--) {
+          const npc = hostNpcs[i];
+          const sp = CONFIG.PRODUCTS[npc.productId].shelfPos;
+          const standX = sp.x + Math.sin(sp.rotY) * 1.35;
+          const standZ = sp.z + Math.cos(sp.rotY) * 1.35;
+
+          if (npc.phase === 'to_shelf') {
+            if (stepTowards(npc, standX, standZ, 1.9, dt)) {
+              npc.phase = 'inspecting';
+              npc.wait = 1.1;
+            }
+          } else if (npc.phase === 'inspecting') {
+            npc.wait -= dt;
+            if (npc.wait <= 0) {
+              npc.phase = 'purchasing';
+              decidePurchase(npc);
+            }
+          } else if (npc.phase === 'to_checkout') {
+            if (stepTowards(npc, -2.5, 2.55, 2.0, dt)) {
+              npc.phase = 'paying';
+              npc.wait = 0.7;
+            }
+          } else if (npc.phase === 'paying') {
+            npc.wait -= dt;
+            if (npc.wait <= 0) npc.phase = 'to_exit';
+          } else if (npc.phase === 'to_exit') {
+            if (stepTowards(npc, 0, 5.0, 2.0, dt)) {
+              hostNpcs.splice(i, 1);
+            }
+          }
+        }
+        syncNpcMeshes(hostNpcs);
+      }
+
+      function syncNpcMeshes(list) {
+        const alive = new Set();
+        for (const npc of list) {
+          alive.add(npc.id);
+          let mesh = npcMeshes.get(npc.id);
+          if (!mesh) {
+            mesh = makePersonMesh(npc.color);
+            npcMeshes.set(npc.id, mesh);
+          }
+          mesh.position.set(npc.x, 0, npc.z);
+        }
+        for (const [id, mesh] of npcMeshes.entries()) {
+          if (!alive.has(id)) {
+            scene.remove(mesh);
+            npcMeshes.delete(id);
+          }
+        }
+      }
+
+      // ===============================================================
+      // 9) SUPABASE ODA, OYUNCU LİSTESİ, KICK VE YAZILI SOHBET
+      // ===============================================================
+      function renderPlayerList() {
+        dom.playerList.innerHTML = '';
+        for (const pl of state.roomPlayers) {
+          const chip = document.createElement('div');
+          chip.className = 'player-chip';
+          const label = document.createElement('span');
+          label.textContent = pl.is_host ? `👑 ${pl.player_name}` : pl.player_name;
+          chip.appendChild(label);
+
+          if (state.isHost && pl.client_id !== state.clientId) {
+            const kickBtn = document.createElement('button');
+            kickBtn.type = 'button';
+            kickBtn.className = 'kick-btn';
+            kickBtn.textContent = 'Çıkar';
+            kickBtn.addEventListener('click', async () => {
+              const { error } = await supabaseClient.rpc('kick_player', {
+                p_room_code: state.roomCode,
+                p_host_client_id: state.clientId,
+                p_target_client_id: pl.client_id
+              });
+              if (error) addToast(error.message, 'bad');
+            });
+            chip.appendChild(kickBtn);
+          }
+          dom.playerList.appendChild(chip);
+        }
+      }
+
+      function appendChatLine(sender, text) {
+        const row = document.createElement('div');
+        const b = document.createElement('strong');
+        b.textContent = `${sender}: `;
+        const span = document.createElement('span');
+        span.textContent = text;
+        row.append(b, span);
+        dom.chatMessages.appendChild(row);
+        dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+      }
+
+      function openChatModal() {
+        state.modalOpen = true;
+        stopJoystick();
+        stopLook();
+        renderPlayerList();
+        dom.chatModal.classList.remove('hidden');
+      }
+      function closeChatModal() {
+        state.modalOpen = false;
+        dom.chatModal.classList.add('hidden');
+      }
+
+      dom.btnChat.addEventListener('click', openChatModal);
+      dom.btnChatClose.addEventListener('click', closeChatModal);
+
+      async function sendChat() {
+        if (state.mode !== 'online') return;
+        const msg = dom.chatInput.value.trim();
+        if (!msg) return;
+        dom.chatInput.value = '';
+        const { error } = await supabaseClient.rpc('send_chat_message', {
+          p_room_code: state.roomCode,
+          p_player_name: state.playerName,
+          p_message: msg
+        });
+        if (error) addToast(error.message, 'bad');
+      }
+      dom.btnChatSend.addEventListener('click', sendChat);
+      dom.chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
+      async function loadRoomSnapshot(roomCode) {
+        const [rRes, pRes, plRes, mRes] = await Promise.all([
+          supabaseClient.from('rooms').select('*').eq('code', roomCode).single(),
+          supabaseClient.from('room_products').select('*').eq('room_code', roomCode),
+          supabaseClient.from('room_players').select('*').eq('room_code', roomCode),
+          supabaseClient.from('room_messages').select('*').eq('room_code', roomCode).order('id', { ascending: false }).limit(25)
+        ]);
+        if (rRes.error) throw rRes.error;
+        if (pRes.error) throw pRes.error;
+
+        const r = rRes.data;
+        state.marketName = r.market_name;
+        state.maxPriceMultiplier = Number(r.max_price_multiplier || CONFIG.MAX_PRICE_MULTIPLIER);
+        state.cashBalance = Number(r.cash_balance);
+        state.dailyRevenue = Number(r.daily_revenue);
+        state.dailyExpenses = Number(r.daily_expenses);
+        state.satisfaction = Number(r.satisfaction);
+
+        for (const row of pRes.data) {
+          if (state.products[row.product_id]) {
+            state.products[row.product_id] = {
+              salePrice: Number(row.sale_price),
+              shelfStock: Number(row.shelf_stock),
+              crateStock: Number(row.crate_stock),
+              soldCount: Number(row.sold_count || 0)
+            };
+          }
+        }
+
+        state.roomPlayers = plRes.data || [];
+        renderPlayerList();
+
+        dom.chatMessages.innerHTML = '';
+        for (const m of (mRes.data || []).reverse()) {
+          appendChatLine(m.player_name, m.message);
+        }
+        refreshVisuals();
+      }
+
+      function cleanupOnlineChannel() {
+        if (realtimeChannel && supabaseClient) {
+          supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
+        for (const [, peer] of remotePeers.entries()) scene.remove(peer.mesh);
+        remotePeers.clear();
+      }
+
+      function subscribeRoom(roomCode) {
+        cleanupOnlineChannel();
+
+        realtimeChannel = supabaseClient
+          .channel(`room:${roomCode}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${roomCode}` }, ({ new: r }) => {
+            if (!r) return;
+            state.cashBalance = Number(r.cash_balance);
+            state.dailyRevenue = Number(r.daily_revenue);
+            state.dailyExpenses = Number(r.daily_expenses);
+            state.satisfaction = Number(r.satisfaction);
+            updateHud();
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'room_products', filter: `room_code=eq.${roomCode}` }, ({ new: p }) => {
+            if (!p || !state.products[p.product_id]) return;
+            state.products[p.product_id] = {
+              salePrice: Number(p.sale_price),
+              shelfStock: Number(p.shelf_stock),
+              crateStock: Number(p.crate_stock),
+              soldCount: Number(p.sold_count || 0)
+            };
+            refreshVisuals();
+            if (!dom.orderModal.classList.contains('hidden')) renderOrders();
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', filter: `room_code=eq.${roomCode}` }, async () => {
+            const { data } = await supabaseClient.from('room_players').select('*').eq('room_code', roomCode);
+            state.roomPlayers = data || [];
+            renderPlayerList();
+            if (state.started && !state.roomPlayers.some((pl) => pl.client_id === state.clientId)) {
+              returnToMenu('Odadan çıkarıldın.');
+            }
+          })
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages', filter: `room_code=eq.${roomCode}` }, ({ new: m }) => {
+            if (m) appendChatLine(m.player_name, m.message);
+          })
+          .on('broadcast', { event: 'player' }, ({ payload }) => {
+            if (!payload || payload.clientId === state.clientId) return;
+            let peer = remotePeers.get(payload.clientId);
+            if (!peer) {
+              peer = { mesh: makePersonMesh(0x38bdf8), lastSeen: Date.now() };
+              remotePeers.set(payload.clientId, peer);
+            }
+            peer.mesh.position.set(payload.x, 0, payload.z);
+            peer.mesh.rotation.y = payload.yaw || 0;
+            peer.lastSeen = Date.now();
+          })
+          .on('broadcast', { event: 'npcs' }, ({ payload }) => {
+            if (state.isHost || !payload || !Array.isArray(payload.list)) return;
+            syncNpcMeshes(payload.list);
+          })
+          .subscribe();
+      }
+
+      function enterGameUI() {
+        state.started = true;
+        state.playerName = dom.inputPlayerName.value.trim() || 'Kasiyer';
+        dom.menuOverlay.classList.add('hidden');
+        dom.gameHud.classList.remove('hidden');
+
+        const isOnline = state.mode === 'online';
+        dom.hudRoomChip.classList.toggle('hidden', !isOnline);
+        dom.btnChat.classList.toggle('hidden', !isOnline);
+        if (isOnline) dom.hudRoomCode.textContent = state.roomCode;
+
+        refreshVisuals();
+      }
+
+      function returnToMenu(msg = '') {
+        cleanupOnlineChannel();
+        state.started = false;
+        state.modalOpen = false;
+        state.heldProductId = null;
+        state.heldQty = 0;
+        state.roomCode = null;
+        hostNpcs.length = 0;
+        for (const k of Object.keys(keys)) keys[k] = false;
+        syncNpcMeshes([]);
+        stopJoystick();
+        stopLook();
+        dom.priceModal.classList.add('hidden');
+        dom.orderModal.classList.add('hidden');
+        dom.chatModal.classList.add('hidden');
+        dom.gameHud.classList.add('hidden');
+        dom.menuOverlay.classList.remove('hidden');
+        dom.menuMessage.textContent = msg;
+      }
+
+      function setMenuBusy(isBusy) {
+        dom.btnCreateRoom.disabled = isBusy;
+        dom.btnJoinRoom.disabled = isBusy;
+        dom.btnPlaySolo.disabled = isBusy;
+      }
+
+      dom.btnBackMenu.addEventListener('click', () => returnToMenu(''));
+
+      dom.btnPlaySolo.addEventListener('click', () => {
+        state.mode = 'solo';
+        state.isHost = true;
+        state.roomCode = null;
+        state.maxPriceMultiplier = CONFIG.MAX_PRICE_MULTIPLIER;
+
+        const loaded = loadSoloState();
+        if (!loaded) {
+          state.marketName = dom.inputMarketName.value.trim() || 'Köşe Market';
+          state.cashBalance = CONFIG.STARTING_CASH;
+          state.dailyRevenue = 0;
+          state.dailyExpenses = 0;
+          state.satisfaction = 100;
+          initDefaultProducts();
+          saveSoloState();
+        }
+        enterGameUI();
+        addToast(loaded ? 'Kayıtlı marketin yüklendi!' : 'Yeni marketin açıldı! Koliden ürün alıp rafa diz.');
+      });
+
+      dom.btnResetSolo.addEventListener('click', () => {
+        try { localStorage.removeItem(SOLO_SAVE_KEY); } catch (_) {}
+        dom.menuMessage.textContent = 'Tek oyunculu kayıt sıfırlandı.';
+      });
+
+      dom.btnCreateRoom.addEventListener('click', async () => {
+        if (!supabaseClient) {
+          dom.menuMessage.textContent = 'Önce index.html içindeki GAME_CONFIG bölümüne Supabase URL ve anon key ekle.';
+          return;
+        }
+        setMenuBusy(true);
+        dom.menuMessage.textContent = 'Oda oluşturuluyor...';
+        try {
+          const code = generateRoomCode();
+          const { data, error } = await supabaseClient.rpc('create_room', {
+            p_code: code,
+            p_password: dom.inputRoomPass.value.trim(),
+            p_host_name: dom.inputPlayerName.value.trim() || 'Kurucu',
+            p_client_id: state.clientId,
+            p_market_name: dom.inputMarketName.value.trim() || 'SüperMarket',
+            p_max_multiplier: CONFIG.MAX_PRICE_MULTIPLIER
+          });
+          if (error) {
+            dom.menuMessage.textContent = error.message;
+            return;
+          }
+          state.mode = 'online';
+          state.isHost = true;
+          state.roomCode = data.code;
+          await loadRoomSnapshot(data.code);
+          subscribeRoom(data.code);
+          enterGameUI();
+          addToast(`Oda kuruldu: ${data.code} — "Link" tuşuyla davet et!`);
+        } catch (err) {
+          dom.menuMessage.textContent = err.message || 'Oda oluşturulurken hata oluştu.';
+        } finally {
+          setMenuBusy(false);
+        }
+      });
+
+      dom.btnJoinRoom.addEventListener('click', async () => {
+        if (!supabaseClient) {
+          dom.menuMessage.textContent = 'Önce index.html içindeki GAME_CONFIG bölümüne Supabase URL ve anon key ekle.';
+          return;
+        }
+        const code = dom.inputRoomCode.value.trim().toUpperCase();
+        if (code.length !== 6) {
+          dom.menuMessage.textContent = 'Oda kodu 6 karakter olmalı.';
+          return;
+        }
+        setMenuBusy(true);
+        dom.menuMessage.textContent = 'Bağlanılıyor...';
+        try {
+          const { data, error } = await supabaseClient.rpc('join_room', {
+            p_code: code,
+            p_password: dom.inputRoomPass.value.trim(),
+            p_player_name: dom.inputPlayerName.value.trim() || 'Oyuncu',
+            p_client_id: state.clientId
+          });
+          if (error) {
+            dom.menuMessage.textContent = error.message;
+            return;
+          }
+          state.mode = 'online';
+          state.isHost = Boolean(data.is_host);
+          state.roomCode = data.code;
+          await loadRoomSnapshot(data.code);
+          subscribeRoom(data.code);
+          enterGameUI();
+          addToast(`${data.code} odasına katıldın!`);
+        } catch (err) {
+          dom.menuMessage.textContent = err.message || 'Odaya katılırken hata oluştu.';
+        } finally {
+          setMenuBusy(false);
+        }
+      });
+
+      dom.btnCopyCode.addEventListener('click', async () => {
+        if (!state.roomCode) return;
+        const url = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          addToast('Davet linki kopyalandı!');
+        } catch (_) {
+          addToast(`Kod: ${state.roomCode}`, 'warn');
+        }
+      });
+
+      async function tryLandscapeFullscreen() {
+        try {
+          if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+        } catch (_) {}
+      }
+      dom.btnFullscreen.addEventListener('click', tryLandscapeFullscreen);
+      dom.btnTryRotate.addEventListener('click', tryLandscapeFullscreen);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ===============================================================
+      // 10) ANA OYUN DÖNGÜSÜ
+      // ===============================================================
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (!state.started) {
+          const t = now * 0.00022;
+          camera.position.set(Math.sin(t) * 2.4, 2.05, 3.0 + Math.cos(t) * 0.5);
+          camera.lookAt(-0.4, 1.0, -3.0);
+          renderer.render(scene, camera);
+          return;
+        }
+
+        if (!state.modalOpen) {
+          let fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+          let rgt = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+          if (joy.active) {
+            fwd -= joy.dy;
+            rgt += joy.dx;
+          }
+
+          const len = Math.hypot(fwd, rgt);
+          if (len > 0.05) {
+            const nf = len > 1 ? fwd / len : fwd;
+            const nr = len > 1 ? rgt / len : rgt;
+            player.x += (-Math.sin(player.yaw) * nf + Math.cos(player.yaw) * nr) * player.speed * dt;
+            player.z += (-Math.cos(player.yaw) * nf - Math.sin(player.yaw) * nr) * player.speed * dt;
+          }
+
+          player.x = clamp(player.x, -4.4, 4.15);
+          player.z = clamp(player.z, -2.6, 4.4);
+          resolveCounterCollision();
+        }
+
+        camera.position.set(player.x, player.y, player.z);
+        camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+
+        updateTarget();
+
+        if (state.isHost) {
+          updateHostNpcs(dt);
+        }
+
+        if (state.mode === 'online' && realtimeChannel) {
+          broadcastTimer += dt;
+          if (broadcastTimer >= 0.2) {
+            broadcastTimer = 0;
+            realtimeChannel.send({
+              type: 'broadcast',
+              event: 'player',
+              payload: { clientId: state.clientId, x: round2(player.x), z: round2(player.z), yaw: round2(player.yaw) }
+            });
+            if (state.isHost) {
+              realtimeChannel.send({
+                type: 'broadcast',
+                event: 'npcs',
+                payload: { list: hostNpcs.map((n) => ({ id: n.id, x: round2(n.x), z: round2(n.z), color: n.color })) }
+              });
+            }
+          }
+
+          heartbeatTimer += dt;
+          if (heartbeatTimer >= 30) {
+            heartbeatTimer = 0;
+            supabaseClient.rpc('heartbeat_player', { p_room_code: state.roomCode, p_client_id: state.clientId });
+          }
+        }
+
+        const stale = Date.now() - 8000;
+        for (const [id, peer] of remotePeers.entries()) {
+          if (peer.lastSeen < stale) {
+            scene.remove(peer.mesh);
+            remotePeers.delete(id);
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
