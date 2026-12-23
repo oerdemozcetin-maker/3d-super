@@ -1348,7 +1348,7 @@
         playerName: 'Kasiyer',
         clientId: getOrCreateClientId(),
         maxPriceMultiplier: CONFIG.MAX_PRICE_MULTIPLIER,
-        gfxQuality: CONFIG.GRAPHICS.DEFAULT_QUALITY,
+        gfxQuality: (() => { try { const saved = localStorage.getItem('supermarket_gfx_quality'); return ['high', 'medium', 'performance'].includes(saved) ? saved : CONFIG.GRAPHICS.DEFAULT_QUALITY; } catch (_) { return CONFIG.GRAPHICS.DEFAULT_QUALITY; } })(),
 
         cashBalance: CONFIG.STARTING_CASH,
         dailyRevenue: 0,
@@ -3997,30 +3997,37 @@
         updateHud();
       }
 
-      // Grafik Kalite Anahtarı (Yüksek / Orta)
+      // Grafik Kalite Anahtarı (Yüksek / Orta / Performans)
       function applyGraphicsQuality(mode) {
-        state.gfxQuality = mode === 'medium' ? 'medium' : 'high';
+        state.gfxQuality = ['high', 'medium', 'performance'].includes(mode) ? mode : 'high';
         const isHigh = state.gfxQuality === 'high';
+        const isPerformance = state.gfxQuality === 'performance';
+        const pixelRatioLimit = isPerformance ? 0.85
+          : isHigh ? CONFIG.GRAPHICS.MAX_PIXEL_RATIO_HIGH
+          : CONFIG.GRAPHICS.MAX_PIXEL_RATIO_MED;
 
-        renderer.setPixelRatio(Math.min(
-          window.devicePixelRatio || 1,
-          isHigh ? CONFIG.GRAPHICS.MAX_PIXEL_RATIO_HIGH : CONFIG.GRAPHICS.MAX_PIXEL_RATIO_MED
-        ));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioLimit));
         renderer.shadowMap.enabled = isHigh;
         keyLight.castShadow = isHigh;
         scene.environment = isHigh ? storeEnvMap : null;
         renderer.toneMappingExposure = isHigh ? CONFIG.GRAPHICS.EXPOSURE : 1.15;
         if (floor.material.clearcoat !== undefined) floor.material.clearcoat = isHigh ? 0.5 : 0;
 
-        dom.btnGfxToggle.textContent = isHigh ? 'Grafik: Yüksek' : 'Grafik: Orta';
+        dom.btnGfxToggle.textContent = isHigh ? 'Grafik: Yüksek'
+          : isPerformance ? 'Grafik: Performans' : 'Grafik: Orta';
         dom.btnGfxToggle.classList.toggle('gfx-high', isHigh);
+        try { localStorage.setItem('supermarket_gfx_quality', state.gfxQuality); } catch (_) {}
       }
 
       dom.btnGfxToggle.addEventListener('click', () => {
-        applyGraphicsQuality(state.gfxQuality === 'high' ? 'medium' : 'high');
+        const next = state.gfxQuality === 'high' ? 'medium'
+          : state.gfxQuality === 'medium' ? 'performance' : 'high';
+        applyGraphicsQuality(next);
         addToast(state.gfxQuality === 'high'
-          ? 'Yüksek grafik modu açıldı (Gölgeler & Yansımalar aktif).'
-          : 'Orta grafik modu açıldı (Yüksek FPS / pil tasarrufu).');
+          ? 'Yüksek grafik modu: Gölgeler ve yansımalar açık.'
+          : state.gfxQuality === 'performance'
+            ? 'Performans modu: Daha düşük çözünürlükle daha akıcı oyun.'
+            : 'Orta grafik modu: Dengeli görüntü ve performans.');
       });
       applyGraphicsQuality(state.gfxQuality);
 
