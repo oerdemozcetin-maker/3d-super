@@ -159,11 +159,22 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
+      align-items: flex-start;
       gap: 4px;
       border: 1px solid rgba(96, 165, 250, 0.4);
       border-radius: 10px;
       background: rgba(30, 64, 175, 0.18);
       box-sizing: border-box;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .my-rooms-section:hover, .my-rooms-section:focus-visible {
+      background: rgba(30, 64, 175, 0.32);
+      border-color: rgba(96, 165, 250, 0.75);
+      outline: none;
     }
 
     .my-rooms-title {
@@ -177,6 +188,17 @@
       font-size: 10px;
     }
 
+    .my-rooms-list { display: flex; flex-direction: column; gap: 8px; }
+    .my-room-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+      background: rgba(30, 41, 59, .55);
+    }
+    .my-room-name { font-size: 13px; font-weight: 800; color: var(--text); }
+    .my-room-meta { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .my-room-code { color: #bfdbfe; font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+    .my-room-select { flex: 0 0 auto; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: rgba(15,23,42,.8); color: var(--text); font-size: 11px; }
+
     @media (max-width: 520px) {
       .my-rooms-section {
         min-width: 112px;
@@ -185,6 +207,7 @@
       }
       .my-rooms-title { font-size: 11px; }
       .my-rooms-subtitle { font-size: 9px; }
+      .my-room-item { align-items: flex-start; }
     }
 
     .menu-grid {
@@ -765,7 +788,7 @@
           <h1>SüperMarket <span>Online 3D</span></h1>
           <p class="subtitle">Fiyatlarını ayarla (-%10 ile %150 arası), rafları doldur, arkadaşlarınla aynı marketi yönet.</p>
         </div>
-        <div id="myRoomsSection" class="my-rooms-section"><span class="my-rooms-title">Odalarım</span><span class="my-rooms-subtitle">Oluşturduğun odalar</span></div>
+        <button id="myRoomsSection" class="my-rooms-section" type="button" aria-label="Oluşturduğum odaları göster"><span class="my-rooms-title">Odalarım</span><span class="my-rooms-subtitle">Oluşturduğun odalar</span></button>
       </div>
 
       <div id="authBar" class="auth-bar"></div>
@@ -801,6 +824,20 @@
       </div>
 
       <div id="menuMessage" class="menu-message"></div>
+    </div>
+  </div>
+
+  <!-- Oluşturulan Odalar Penceresi -->
+  <div id="myRoomsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="myRoomsModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <h3 id="myRoomsModalTitle">Odalarım</h3>
+          <p class="modal-meta">Bu cihazda oluşturduğun odalar</p>
+        </div>
+        <button id="btnCloseMyRooms" class="btn btn-secondary btn-sm" type="button">Kapat</button>
+      </div>
+      <div id="myRoomsList" class="my-rooms-list"><p class="hint">Odalar yükleniyor...</p></div>
     </div>
   </div>
 
@@ -1202,6 +1239,10 @@
         canvas: document.getElementById('gameCanvas'),
         btnTryRotate: document.getElementById('btnTryRotate'),
         menuOverlay: document.getElementById('menuOverlay'),
+        myRoomsSection: document.getElementById('myRoomsSection'),
+        myRoomsModal: document.getElementById('myRoomsModal'),
+        myRoomsList: document.getElementById('myRoomsList'),
+        btnCloseMyRooms: document.getElementById('btnCloseMyRooms'),
         inputPlayerName: document.getElementById('inputPlayerName'),
         inputMarketName: document.getElementById('inputMarketName'),
         inputRoomCode: document.getElementById('inputRoomCode'),
@@ -5684,6 +5725,88 @@
         dom.btnJoinRoom.disabled = isBusy;
         dom.btnPlaySolo.disabled = isBusy;
       }
+
+      function closeMyRooms() {
+        dom.myRoomsModal.classList.add('hidden');
+      }
+
+      async function openMyRooms() {
+        dom.myRoomsModal.classList.remove('hidden');
+        dom.myRoomsList.textContent = '';
+        const loading = document.createElement('p');
+        loading.className = 'hint';
+        loading.textContent = 'Odaların yükleniyor...';
+        dom.myRoomsList.appendChild(loading);
+
+        if (!supabaseClient) {
+          dom.myRoomsList.textContent = 'Oda listesi için bağlantı kullanılamıyor.';
+          return;
+        }
+
+        try {
+          const { data: hosts, error: hostError } = await supabaseClient
+            .from('room_players')
+            .select('room_code')
+            .eq('client_id', state.clientId)
+            .eq('is_host', true);
+
+          if (hostError) throw hostError;
+          const codes = [...new Set((hosts || []).map(x => x.room_code).filter(Boolean))];
+          if (!codes.length) {
+            dom.myRoomsList.textContent = 'Henüz bu cihazdan oluşturduğun bir oda yok.';
+            return;
+          }
+
+          const { data: rooms, error: roomsError } = await supabaseClient
+            .from('rooms')
+            .select('code,market_name,created_at')
+            .in('code', codes)
+            .order('created_at', { ascending: false });
+
+          if (roomsError) throw roomsError;
+          dom.myRoomsList.textContent = '';
+          if (!rooms || !rooms.length) {
+            dom.myRoomsList.textContent = 'Oluşturduğun odalar bulunamadı.';
+            return;
+          }
+
+          rooms.forEach(room => {
+            const item = document.createElement('div');
+            item.className = 'my-room-item';
+
+            const info = document.createElement('div');
+            const name = document.createElement('div');
+            name.className = 'my-room-name';
+            name.textContent = room.market_name || 'SüperMarket';
+
+            const meta = document.createElement('div');
+            meta.className = 'my-room-meta';
+            const date = room.created_at ? new Date(room.created_at).toLocaleDateString('tr-TR') : '';
+            meta.textContent = (date ? date + ' · ' : '') + 'Oda kodu: ' + room.code;
+
+            info.append(name, meta);
+            const choose = document.createElement('button');
+            choose.type = 'button';
+            choose.className = 'my-room-select';
+            choose.textContent = 'Kodu kullan';
+            choose.addEventListener('click', () => {
+              dom.inputRoomCode.value = room.code;
+              closeMyRooms();
+              dom.menuMessage.textContent = 'Oda kodu dolduruldu. Şifreliyse şifresini girip Odaya Katıl butonuna bas.';
+            });
+            item.append(info, choose);
+            dom.myRoomsList.appendChild(item);
+          });
+        } catch (err) {
+          dom.myRoomsList.textContent = 'Odalar yüklenemedi: ' + (err.message || 'Bilinmeyen hata');
+        }
+      }
+
+      dom.myRoomsSection.addEventListener('click', openMyRooms);
+      dom.btnCloseMyRooms.addEventListener('click', closeMyRooms);
+      dom.myRoomsModal.addEventListener('click', (e) => {
+        if (e.target === dom.myRoomsModal) closeMyRooms();
+      });
 
       dom.btnBackMenu.addEventListener('click', () => returnToMenu(''));
 
