@@ -6339,6 +6339,7 @@
       <p class="ad-hint">Menüde görünür ve son 7 günün tüm odalarının sohbetine "YÖNETİM" adıyla düşer (en fazla 140 karakter).</p>
       <input id="adAnn" class="text-input" maxlength="140" placeholder="Duyuru metni" />
       <button class="btn btn-accent" data-ad="announce" type="button">Yayınla</button>
+      <button class="btn btn-danger" data-ad="clear-announcement" type="button">Aktif duyuruyu sil</button>
       <h3>Eski odaları temizle</h3>
       <input id="adDays" class="text-input" type="number" min="1" max="365" value="14" />
       <button class="btn btn-secondary" data-ad="cleanup" type="button">Bu günden eski odaları sil</button>`;
@@ -6437,6 +6438,11 @@
       const t = $('adAnn').value.trim();
       if (!t) { A.msg = 'Duyuru metni boş.'; A.bad = true; renderAdmin(); return; }
       await adminCall('admin_broadcast_announcement', { p_message: t }, 'Duyuru yayınlandı.');
+    } else if (act === 'clear-announcement') {
+      if (confirm('Menüde görünen aktif duyuru silinsin mi? Oda sohbetlerindeki eski yönetim mesajları kalır.')) {
+        await adminCall('admin_clear_announcement', {}, 'Aktif duyuru silindi.');
+        loadSettings();
+      }
     } else if (act === 'cleanup') {
       const days = Number($('adDays').value) || 14;
       if (confirm(days + ' günden eski tüm odalar silinecek. Emin misin?')) await adminCall('admin_cleanup_rooms', { p_days: days }, 'Eski odalar temizlendi.');
