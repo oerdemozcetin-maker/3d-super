@@ -152,21 +152,39 @@
     .menu-header h1 span { color: var(--green); }
     .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    .conn-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.2);
-      color: #fde68a;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      white-space: nowrap;
+    .my-rooms-section {
+      min-width: 150px;
+      min-height: 58px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      border-radius: 10px;
+      background: rgba(30, 64, 175, 0.18);
+      box-sizing: border-box;
     }
 
-    .conn-badge.online {
-      background: rgba(34, 197, 94, 0.2);
-      color: #bbf7d0;
-      border-color: rgba(34, 197, 94, 0.45);
+    .my-rooms-title {
+      color: #bfdbfe;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .my-rooms-subtitle {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .my-rooms-section {
+        min-width: 112px;
+        min-height: 52px;
+        padding: 7px 9px;
+      }
+      .my-rooms-title { font-size: 11px; }
+      .my-rooms-subtitle { font-size: 9px; }
     }
 
     .menu-grid {
@@ -747,7 +765,7 @@
           <h1>SüperMarket <span>Online 3D</span></h1>
           <p class="subtitle">Fiyatlarını ayarla (-%10 ile %150 arası), rafları doldur, arkadaşlarınla aynı marketi yönet.</p>
         </div>
-        <span id="connBadge" class="conn-badge">Yerel Mod</span>
+        <div id="myRoomsSection" class="my-rooms-section"><span class="my-rooms-title">Odalarım</span><span class="my-rooms-subtitle">Oluşturduğun odalar</span></div>
       </div>
 
       <div id="authBar" class="auth-bar"></div>
@@ -1184,7 +1202,6 @@
         canvas: document.getElementById('gameCanvas'),
         btnTryRotate: document.getElementById('btnTryRotate'),
         menuOverlay: document.getElementById('menuOverlay'),
-        connBadge: document.getElementById('connBadge'),
         inputPlayerName: document.getElementById('inputPlayerName'),
         inputMarketName: document.getElementById('inputMarketName'),
         inputRoomCode: document.getElementById('inputRoomCode'),
@@ -1566,13 +1583,6 @@
         : null;
 
       window.__sb = supabaseClient;
-      if (supabaseClient) {
-        dom.connBadge.textContent = 'Supabase Hazır';
-        dom.connBadge.classList.add('online');
-      } else {
-        dom.connBadge.textContent = 'Yerel Mod (Ayar boş)';
-      }
-
       let realtimeChannel = null;
       let broadcastTimer = 0;
       let heartbeatTimer = 0;
