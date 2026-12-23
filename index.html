@@ -155,32 +155,36 @@
     .my-rooms-section {
       min-width: 150px;
       min-height: 58px;
-      padding: 9px 12px;
+      padding: 9px 13px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: flex-start;
       gap: 4px;
-      border: 1px solid rgba(96, 165, 250, 0.4);
-      border-radius: 10px;
-      background: rgba(30, 64, 175, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.48);
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.20), rgba(22, 163, 74, 0.09));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 5px 16px rgba(0,0,0,.16);
       box-sizing: border-box;
-      color: inherit;
+      color: var(--text);
       font: inherit;
       text-align: left;
       cursor: pointer;
-      transition: background .15s, border-color .15s;
+      transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
     }
     .my-rooms-section:hover, .my-rooms-section:focus-visible {
-      background: rgba(30, 64, 175, 0.32);
-      border-color: rgba(96, 165, 250, 0.75);
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.30), rgba(22, 163, 74, 0.16));
+      border-color: rgba(74, 222, 128, 0.8);
+      box-shadow: 0 7px 20px rgba(34,197,94,.12);
       outline: none;
     }
+    .my-rooms-section:active { transform: scale(.98); }
 
     .my-rooms-title {
-      color: #bfdbfe;
+      color: #86efac;
       font-size: 12px;
       font-weight: 800;
+      letter-spacing: .2px;
     }
 
     .my-rooms-subtitle {
@@ -188,16 +192,25 @@
       font-size: 10px;
     }
 
-    .my-rooms-list { display: flex; flex-direction: column; gap: 8px; }
+    .my-rooms-list { display: flex; flex-direction: column; gap: 9px; }
     .my-room-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px; border: 1px solid var(--border); border-radius: 10px;
-      background: rgba(30, 41, 59, .55);
+      padding: 11px 12px;
+      border: 1px solid rgba(255,255,255,.11);
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(30,41,59,.92), rgba(15,23,42,.82));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
     }
     .my-room-name { font-size: 13px; font-weight: 800; color: var(--text); }
     .my-room-meta { margin-top: 3px; color: var(--muted); font-size: 10px; }
-    .my-room-code { color: #bfdbfe; font-size: 12px; font-weight: 800; letter-spacing: 1px; }
-    .my-room-select { flex: 0 0 auto; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: rgba(15,23,42,.8); color: var(--text); font-size: 11px; }
+    .my-room-code { color: #86efac; font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+    .my-room-select {
+      flex: 0 0 auto; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid rgba(34,197,94,.42);
+      background: rgba(22,163,74,.16); color: #dcfce7;
+      font-size: 11px; font-weight: 700; transition: background .15s ease;
+    }
+    .my-room-select:active { background: rgba(22,163,74,.32); }
 
     @media (max-width: 520px) {
       .my-rooms-section {
