@@ -1757,6 +1757,11 @@
       scene.add(keyLight);
 
       const aisleLights = [];
+      // Tavan LED armatürleri: ışık kaynağına fiziksel gövde ve difüzör ekle.
+      const ledHousingMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.38, metalness: 0.62 });
+      const ledGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff7df });
+      const ledHousingGeo = new THREE.BoxGeometry(2.15, 0.055, 0.34);
+      const ledGlowGeo = new THREE.BoxGeometry(1.92, 0.012, 0.22);
       for (const lz of [-2.8, 0.2, 3.0]) {
         for (const lx of [-3.4, 3.4]) {
           const pl = new THREE.PointLight(0xf5f9ff, CONFIG.GRAPHICS.AISLE_LIGHT_INTENSITY, 10.5, 1.7);
@@ -1764,6 +1769,14 @@
           pl.castShadow = false;
           scene.add(pl);
           aisleLights.push(pl);
+          const fixture = new THREE.Group();
+          const housing = new THREE.Mesh(ledHousingGeo, ledHousingMat);
+          const diffuser = new THREE.Mesh(ledGlowGeo, ledGlowMat);
+          housing.position.y = -0.045;
+          diffuser.position.y = -0.012;
+          fixture.add(housing, diffuser);
+          fixture.position.set(lx, 3.83, lz);
+          scene.add(fixture);
         }
       }
 
@@ -3072,7 +3085,20 @@
             new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
           );
           cap.position.y = 0.39;
-          g.add(body, label, cap);
+          // Boyun halkası ve kapak tırtıkları plastik şişe kalıbını belirginleştirir.
+          const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0045, 6, 20), new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.32 }));
+          neckRing.rotation.x = Math.PI / 2;
+          neckRing.position.y = 0.365;
+          const capRidges = new THREE.Group();
+          const ridgeGeo = new THREE.BoxGeometry(0.004, 0.026, 0.004);
+          const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x075985, roughness: 0.42 });
+          for (let i = 0; i < 12; i++) {
+            const ridge = new THREE.Mesh(ridgeGeo, ridgeMat);
+            const angle = i / 12 * Math.PI * 2;
+            ridge.position.set(Math.cos(angle) * 0.031, 0.39, Math.sin(angle) * 0.031);
+            capRidges.add(ridge);
+          }
+          g.add(body, label, cap, neckRing, capRidges);
         } else if (def.shape === 'colaBottle') {
           const colaMat = new THREE.MeshPhysicalMaterial({
             color: 0x240c06,
@@ -3094,7 +3120,19 @@
             new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28 })
           );
           cap.position.y = 0.39;
-          g.add(body, label, cap);
+          const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0045, 6, 20), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.34 }));
+          neckRing.rotation.x = Math.PI / 2;
+          neckRing.position.y = 0.365;
+          const capRidges = new THREE.Group();
+          const ridgeGeo = new THREE.BoxGeometry(0.004, 0.026, 0.004);
+          const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4 });
+          for (let i = 0; i < 12; i++) {
+            const ridge = new THREE.Mesh(ridgeGeo, ridgeMat);
+            const angle = i / 12 * Math.PI * 2;
+            ridge.position.set(Math.cos(angle) * 0.031, 0.39, Math.sin(angle) * 0.031);
+            capRidges.add(ridge);
+          }
+          g.add(body, label, cap, neckRing, capRidges);
         } else if (def.shape === 'carton') {
           const body = new THREE.Mesh(
             new THREE.BoxGeometry(0.16, 0.32, 0.16),
@@ -3114,7 +3152,15 @@
           );
           cap.position.set(0, 0.37, 0.038);
           cap.rotation.x = 0.4;
-          g.add(body, roof, cap);
+          // Kartonun üst katlama çizgileri ve ön yüzündeki küçük marka paneli.
+          const foldMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.62 });
+          const fold = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.008, 0.012), foldMat);
+          fold.position.set(0, 0.335, 0.082);
+          const frontPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.105), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 }));
+          frontPanel.position.set(0, 0.19, 0.081);
+          const sideSeam = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.29, 0.006), foldMat);
+          sideSeam.position.set(0.078, 0.16, 0.083);
+          g.add(body, roof, cap, fold, frontPanel, sideSeam);
         } else if (def.shape === 'bag') {
           // Kabarık parlak cips paketi + tırtıklı üst/alt dikiş
           const bagGeo = new THREE.SphereGeometry(0.14, 24, 18);
@@ -3135,6 +3181,15 @@
           topSeam.position.y = 0.335;
           const botSeam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.024, 0.015), seamMat);
           botSeam.position.y = 0.015;
+          // Ambalajın yan kıvrımları ve metalik folyo kenarları.
+          const sideFoldGeo = new THREE.BoxGeometry(0.014, 0.25, 0.012);
+          const foilMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.28, metalness: 0.72 });
+          for (const side of [-1, 1]) {
+            const fold = new THREE.Mesh(sideFoldGeo, foilMat);
+            fold.position.set(side * 0.125, 0.17, 0.004);
+            fold.rotation.z = side * -0.08;
+            g.add(fold);
+          }
           g.add(bag, topSeam, botSeam);
         } else if (def.shape === 'cheese') {
           const rindMat = new THREE.MeshStandardMaterial({ map: cheeseTex.sideTex, roughness: 0.4, metalness: 0.04, envMapIntensity: 0.6 });
@@ -3158,6 +3213,14 @@
             new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.75 })
           );
           band.position.y = 0.082;
+          // Somun üzerinde fırın kesikleri: ince, hafif koyu kavisli çizgiler.
+          const scoreMat = new THREE.MeshStandardMaterial({ color: 0x9a5b2b, roughness: 0.92 });
+          for (let i = -1; i <= 1; i++) {
+            const score = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.006, 0.115), scoreMat);
+            score.position.set(i * 0.055, 0.164, -0.012);
+            score.rotation.z = -0.24;
+            g.add(score);
+          }
           g.add(loaf, band);
         }
         return g;
