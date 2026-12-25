@@ -905,6 +905,7 @@
         <div class="stat-pill"><small>Memnuniyet</small><strong id="hudSat">%100</strong></div>
         <div class="stat-pill"><small>Akış</small><strong id="hudTraffic">1.05x</strong></div>
         <div class="stat-pill"><small>Market Seviyesi</small><strong id="hudLevel">SEVİYE 1</strong></div>
+        <div class="stat-pill"><small>Gün / Saat</small><strong id="hudGameClock">1. Gün · 08:00</strong></div>
       </div>
 
       <div class="top-right-tools">
@@ -1444,6 +1445,8 @@
         remoteNpcs: [],
         cashier: null,
         cashierHired: false,
+        gameMinutes: 480,
+        gameDay: 1,
         regPending: 0
       };
 
@@ -1643,6 +1646,8 @@
             marketLevel: state.marketLevel,
             shelfUnits: state.shelfUnits,
             cashierHired: state.cashierHired,
+            gameMinutes: state.gameMinutes,
+            gameDay: state.gameDay,
             marketXp: state.marketXp,
             xpRevenueClaimed: state.xpRevenueClaimed,
             cashSales: state.cashSales, cardSales: state.cardSales, cashDiff: state.cashDiff,
@@ -1671,6 +1676,8 @@
           state.marketLevel = clamp(Number(parsed.marketLevel ?? 3), 1, 8);
           state.shelfUnits = clamp(Number(parsed.shelfUnits ?? (state.marketLevel >= 3 ? 4 : 3)), 1, 4);
           state.cashierHired = Boolean(parsed.cashierHired);
+          state.gameMinutes = clamp(Number(parsed.gameMinutes ?? 480), 480, 1320);
+          state.gameDay = Math.max(1, Number(parsed.gameDay || 1));
           state.marketXp = Math.max(0, Number(parsed.marketXp ?? 0));
           state.xpRevenueClaimed = Math.max(0, Number(parsed.xpRevenueClaimed ?? 0));
           state.cashSales = Number(parsed.cashSales ?? 0);
@@ -5329,10 +5336,34 @@
       }
 
       const SHELF_UNIT_COSTS = { 2: 15000, 3: 30000, 4: 50000 };
-      const CASHIER_HIRE_COST = 25000;
+      const CASHIER_HIRE_COST = 3500;
+      const SHOP_OPEN_MINUTE = 8 * 60;
+      const SHOP_CLOSE_MINUTE = 22 * 60;
+      function isShopOpen() { return state.gameMinutes < SHOP_CLOSE_MINUTE; }
+      function formatGameClock() {
+        const m = Math.floor(state.gameMinutes);
+        return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      }
+      function refreshShopStatus() {
+        const open = isShopOpen();
+        const hudClock = document.getElementById('hudGameClock');
+        if (hudClock) hudClock.textContent = state.gameDay + '. Gün · ' + formatGameClock() + (open ? ' · Açık' : ' · Kapalı');
+        if (shopStatusCtx && shopStatusCanvas) {
+          shopStatusCtx.clearRect(0, 0, shopStatusCanvas.width, shopStatusCanvas.height);
+          shopStatusCtx.fillStyle = '#0f172a'; shopStatusCtx.fillRect(0, 0, shopStatusCanvas.width, shopStatusCanvas.height);
+          shopStatusCtx.fillStyle = open ? '#16a34a' : '#b91c1c';
+          shopStatusCtx.fillRect(10, 10, shopStatusCanvas.width - 20, shopStatusCanvas.height - 20);
+          shopStatusCtx.fillStyle = '#ffffff'; shopStatusCtx.font = 'bold 68px sans-serif'; shopStatusCtx.textAlign = 'center';
+          shopStatusCtx.fillText(open ? 'OPEN' : 'CLOSED', shopStatusCanvas.width / 2, 112);
+          shopStatusCtx.font = 'bold 24px sans-serif';
+          shopStatusCtx.fillText(formatGameClock(), shopStatusCanvas.width / 2, 154);
+          shopStatusTex.needsUpdate = true;
+        }
+      }
       async function hireCashier() {
         if (state.cashierHired) return;
-        if (state.cashBalance < CASHIER_HIRE_COST) { addToast('Kasiyer işe almak için yeterli paran yok.', 'warn'); return; }
+        if (!isShopOpen()) { addToast('Dükkan kapalıyken kasiyer kiralanamaz.', 'warn'); return; }
+        if (state.cashBalance < CASHIER_HIRE_COST) { addToast('Günlük kasiyer kirası için yeterli paran yok.', 'warn'); return; }
         if (state.mode === 'online') {
           const { data, error } = await supabaseClient.rpc('purchase_cashier', { p_room_code: state.roomCode });
           if (error) { addToast(error.message || 'Kasiyer işe alınamadı.', 'bad'); return; }
@@ -5348,7 +5379,7 @@
         updateCashierEmployee();
         updateHud();
         renderOrders();
-        addToast('Kasiyer işe alındı. Müşterilerin ödemelerini otomatik alacak!');
+        addToast('Kasiyer bugün için kiralandı. Günlük ücret: ' + formatTL(CASHIER_HIRE_COST));
       }
       async function purchaseShelfUnit(unitNo) {
         const next = Number(unitNo);
@@ -5383,12 +5414,12 @@
         cashierCard.style.border = '1px solid rgba(45,212,191,.55)';
         cashierCard.style.background = 'rgba(13,148,136,.14)';
         const cashierInfo = document.createElement('div');
-        cashierInfo.innerHTML = '<strong>👨‍💼 KASİYER KİRALA</strong><br><small>' + (state.cashierHired ? 'Kasiyer işe alındı; müşterilerin ödemelerini otomatik tamamlıyor.' : 'Kasiyer müşterilerin ödemelerini senin yerine alır. Tek seferlik ücret: ' + formatTL(CASHIER_HIRE_COST)) + '</small>';
+        cashierInfo.innerHTML = '<strong>👨‍💼 GÜNLÜK KASİYER KİRALA</strong><br><small>' + (state.cashierHired ? 'Bugün için kiralandı; gün sonunda sözleşmesi biter.' : 'Kasiyer yalnızca bu oyun günü çalışır. Günlük kira: ' + formatTL(CASHIER_HIRE_COST)) + '</small>';
         const cashierBtn = document.createElement('button');
         cashierBtn.type = 'button';
         cashierBtn.className = 'btn btn-accent btn-sm';
-        cashierBtn.textContent = state.cashierHired ? 'İşe alındı' : 'İşe al • ' + formatTL(CASHIER_HIRE_COST);
-        cashierBtn.disabled = state.cashierHired || state.cashBalance < CASHIER_HIRE_COST;
+        cashierBtn.textContent = state.cashierHired ? 'Bugün kiralandı' : 'Günlük kirala • ' + formatTL(CASHIER_HIRE_COST);
+        cashierBtn.disabled = state.cashierHired || !isShopOpen() || state.cashBalance < CASHIER_HIRE_COST;
         cashierBtn.addEventListener('click', hireCashier);
         cashierCard.append(cashierInfo, cashierBtn);
         dom.orderList.appendChild(cashierCard);
@@ -5719,6 +5750,7 @@
       }
 
       function spawnNpc() {
+        if (!isShopOpen()) return;
         const stocked = PRODUCT_IDS.filter((id) => state.products[id].shelfStock > 0);
         if (stocked.length === 0) return;
 
@@ -5843,12 +5875,12 @@
         }
         const traffic = avgTrafficMultiplier();
         kiosk.npcT = (kiosk.npcT === undefined ? 12 : kiosk.npcT) - dt;
-        if (kiosk.owned && kiosk.npcT <= 0 && hostNpcs.length < npcLimit && !hostNpcs.some((n) => n.kiosk)) {
+        if (isShopOpen() && kiosk.owned && kiosk.npcT <= 0 && hostNpcs.length < npcLimit && !hostNpcs.some((n) => n.kiosk)) {
           kiosk.npcT = 18 + Math.random() * 20;
           hostNpcs.push({ id: state.npcSeq++, kiosk: true, productId: PRODUCT_IDS[0], color: 0x16a34a, x: 0, z: 8.7, phase: 'entering', wait: 0 });
         }
         state.npcSpawnTimer -= dt;
-        if (state.npcSpawnTimer <= 0 && hostNpcs.length < npcLimit) {
+        if (isShopOpen() && state.npcSpawnTimer <= 0 && hostNpcs.length < npcLimit) {
           spawnNpc();
           state.npcSpawnTimer = clamp(7.2 / (Math.max(0.3, traffic) * levelTraffic), 2.2, 20.0);
         }
@@ -6332,6 +6364,7 @@
       // --- Gün sonu raporu ---
       function openDayModal() {
         if (state.cashier || state.modalOpen) return;
+        if (isShopOpen()) { addToast('Gün sonu için önce saat 22:00 olmalı. Dükkan henüz açık.', 'warn'); return; }
         state.modalOpen = true;
         stopJoystick();
         stopLook();
@@ -6369,12 +6402,23 @@
           state.dailyRevenue = 0;
           state.dailyExpenses = 0;
           state.xpRevenueClaimed = 0;
+          state.cashierHired = false;
+          state.gameDay += 1;
+          state.gameMinutes = SHOP_OPEN_MINUTE;
           resetDayStats();
           saveSoloState();
         }
         closeDayModal();
+        if (state.mode === 'online') {
+          const { data } = await supabaseClient.from('rooms').select('game_minutes,game_day,cashier_hired').eq('code', state.roomCode).single();
+          if (data) { state.gameMinutes = Number(data.game_minutes ?? SHOP_OPEN_MINUTE); state.gameDay = Number(data.game_day ?? state.gameDay + 1); state.cashierHired = Boolean(data.cashier_hired); }
+        } else {
+          updateCashierEmployee();
+        }
+        refreshShopStatus();
         updateHud();
-        addToast('Yeni gün başladı!');
+        renderOrders();
+        addToast('Yeni gün başladı! Dükkan 08:00’de açıldı.');
       });
 
       function renderPlayerList() {
@@ -6466,6 +6510,8 @@
         applyMarketLevel(state.marketLevel);
         state.maxPriceMultiplier = Number(r.max_price_multiplier || CONFIG.MAX_PRICE_MULTIPLIER);
         state.cashierHired = Boolean(r.cashier_hired);
+        state.gameMinutes = clamp(Number(r.game_minutes ?? 480), 480, 1320);
+        state.gameDay = Math.max(1, Number(r.game_day || 1));
         state.cashBalance = Number(r.cash_balance);
         state.dailyRevenue = Number(r.daily_revenue);
         state.dailyExpenses = Number(r.daily_expenses);
@@ -6549,6 +6595,9 @@
             const shelfChanged = nextShelfUnits !== state.shelfUnits;
             state.shelfUnits = nextShelfUnits;
             state.cashierHired = Boolean(r.cashier_hired);
+            state.gameMinutes = clamp(Number(r.game_minutes ?? state.gameMinutes), 480, 1320);
+            state.gameDay = Math.max(1, Number(r.game_day || state.gameDay));
+            refreshShopStatus();
             updateCashierEmployee();
             state.marketLevel = clamp(Number(r.market_level || state.marketLevel), 1, 8);
             if (shelfChanged) applyMarketLevel(state.marketLevel);
@@ -7031,6 +7080,9 @@
       // ===============================================================
       let lastTime = performance.now();
       let clockTimer = 0;
+      let gameClockSaveTimer = 0;
+      let onlineClockSyncTimer = 0;
+      let lastOpenState = true;
 
       function animate(now) {
         requestAnimationFrame(animate);
@@ -7043,6 +7095,34 @@
           redrawClock();
         }
 
+        if (state.started) {
+          if (state.mode === 'solo') {
+            if (isShopOpen()) state.gameMinutes = Math.min(SHOP_CLOSE_MINUTE, state.gameMinutes + dt);
+            gameClockSaveTimer += dt;
+            if (gameClockSaveTimer >= 30) { gameClockSaveTimer = 0; saveSoloState(); }
+          } else if (state.isHost && isShopOpen()) {
+            onlineClockSyncTimer += dt;
+            if (onlineClockSyncTimer >= 5 && supabaseClient) {
+              onlineClockSyncTimer = 0;
+              supabaseClient.rpc('advance_market_clock', { p_room_code: state.roomCode, p_client_id: state.clientId })
+                .then(({ data, error }) => {
+                  if (!error && data) {
+                    state.gameMinutes = clamp(Number(data.game_minutes ?? state.gameMinutes), SHOP_OPEN_MINUTE, SHOP_CLOSE_MINUTE);
+                    state.gameDay = Math.max(1, Number(data.game_day || state.gameDay));
+                    refreshShopStatus();
+                  }
+                }).catch(() => {});
+            }
+          }
+          const openNow = isShopOpen();
+          if (openNow !== lastOpenState) {
+            lastOpenState = openNow;
+            refreshShopStatus();
+            if (!openNow) addToast('Saat 22:00 oldu. Dükkan kapandı; yeni müşteri gelmeyecek. Gün sonu yapabilirsin.');
+            else addToast('Dükkan açıldı. Müşteriler gelebilir!');
+          }
+          refreshShopStatus();
+        }
         if (!state.started) {
           const t = now * 0.00022;
           camera.position.set(Math.sin(t) * 2.4, 2.05, 3.0 + Math.cos(t) * 0.5);
