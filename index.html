@@ -1399,6 +1399,7 @@
       const state = {
         started: false,
         marketLevel: 1,
+        shelfUnits: 1,
         marketXp: 0,
         xpRevenueClaimed: 0,
         mode: 'solo', // 'solo' | 'online'
@@ -1639,6 +1640,7 @@
             dailyExpenses: state.dailyExpenses,
             satisfaction: state.satisfaction,
             marketLevel: state.marketLevel,
+            shelfUnits: state.shelfUnits,
             marketXp: state.marketXp,
             xpRevenueClaimed: state.xpRevenueClaimed,
             cashSales: state.cashSales, cardSales: state.cardSales, cashDiff: state.cashDiff,
@@ -1665,6 +1667,7 @@
           state.dailyExpenses = Number(parsed.dailyExpenses ?? 0);
           state.satisfaction = Number(parsed.satisfaction ?? 100);
           state.marketLevel = clamp(Number(parsed.marketLevel ?? 3), 1, 8);
+          state.shelfUnits = clamp(Number(parsed.shelfUnits ?? (state.marketLevel >= 3 ? 4 : 3)), 1, 4);
           state.marketXp = Math.max(0, Number(parsed.marketXp ?? 0));
           state.xpRevenueClaimed = Math.max(0, Number(parsed.xpRevenueClaimed ?? 0));
           state.cashSales = Number(parsed.cashSales ?? 0);
@@ -3463,7 +3466,8 @@
         [-1.5, 1.5, 4.9, 5.75],       // giriş kapısı geçidi
         [-8.5, 8.5, 5.65, 9.4],       // dükkan önü (kaldırım + sipariş alanı)
         [5.58, 6.42, -5.75, -5.0],    // depo kapı geçidi (arka sağ köşe)
-        [-6.62, 6.62, -15.9, -5.7]    // depo odası (dükkan boyutunda)
+        [-6.62, 6.62, -15.9, -5.7],   // depo odası (dükkan boyutunda)
+        [4.05, 6.42, -5.75, -3.45]     // küçük dükkândan depo kapısına açık geçiş
       ];
       function isWalkable(x, z) {
         const activeZones = state.marketLevel < 2
@@ -3904,8 +3908,8 @@
 
       // ----- Bilgisayar masası (sol ön köşe, depoya çapraz) -----
       const deskGroup = new THREE.Group();
-      deskGroup.position.set(6.45, 0, 4.3);
-      deskGroup.rotation.y = Math.PI;
+      deskGroup.position.set(-3.45, 0, 1.45);
+      deskGroup.rotation.y = 0;
       const deskTop = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 1.7), makeWoodMat('#8a6a48', false, 1, 1));
       deskTop.position.y = 0.75;
       deskTop.castShadow = true;
@@ -3957,13 +3961,13 @@
       const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
       mouse.position.set(0.12, 0.786, 0.35);
       const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
-      chairSeat.position.set(0.78, 0.48, 0);
+      chairSeat.position.set(-0.78, 0.48, 0);
       const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.46), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
-      chairBack.position.set(1.0, 0.75, 0);
+      chairBack.position.set(-1.0, 0.75, 0);
       const chairPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 8), deskLegMat);
-      chairPole.position.set(0.78, 0.24, 0);
+      chairPole.position.set(-0.78, 0.24, 0);
       const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 14), deskLegMat);
-      chairBase.position.set(0.78, 0.02, 0);
+      chairBase.position.set(-0.78, 0.02, 0);
       deskGroup.add(monitorBody, monitorStand, monitorScreen, keyboard, mouse, chairSeat, chairBack, chairPole, chairBase);
       scene.add(deskGroup);
       deskTop.userData = { type: 'computer' };
@@ -5322,8 +5326,51 @@
         dom.orderModal.classList.add('hidden');
       }
 
+      const SHELF_UNIT_COSTS = { 2: 15000, 3: 30000, 4: 50000 };
+      async function purchaseShelfUnit(unitNo) {
+        const next = Number(unitNo);
+        if (next !== state.shelfUnits + 1 || next > 4) return;
+        const cost = SHELF_UNIT_COSTS[next];
+        if (state.cashBalance < cost) { addToast('Bu raf için yeterli paran yok.', 'warn'); return; }
+        if (state.mode === 'online') {
+          const { data, error } = await supabaseClient.rpc('purchase_shelf_unit', { p_room_code: state.roomCode });
+          if (error) { addToast(error.message || 'Raf satın alınamadı.', 'bad'); return; }
+          state.shelfUnits = clamp(Number(data.shelf_units || next), 1, 4);
+          state.cashBalance = Number(data.cash_balance ?? state.cashBalance - cost);
+          state.dailyExpenses = Number(data.daily_expenses ?? state.dailyExpenses + cost);
+        } else {
+          state.cashBalance = round2(state.cashBalance - cost);
+          state.dailyExpenses = round2(state.dailyExpenses + cost);
+          state.shelfUnits = next;
+          saveSoloState();
+        }
+        applyMarketLevel(state.marketLevel);
+        updateHud();
+        renderOrders();
+        addToast('Yeni raf ünitesi satın alındı!');
+      }
+
       function renderOrders() {
         dom.orderList.innerHTML = '';
+        const shelfTitle = document.createElement('div');
+        shelfTitle.className = 'order-item';
+        shelfTitle.innerHTML = '<div><strong>Mağaza rafları</strong><br><small>İlk dükkânında 1 raf bulunur. Yeni rafları buradan satın alabilirsin.</small></div>';
+        dom.orderList.appendChild(shelfTitle);
+        for (let unitNo = 2; unitNo <= 4; unitNo++) {
+          const cost = SHELF_UNIT_COSTS[unitNo];
+          const row = document.createElement('div');
+          row.className = 'order-item';
+          const info = document.createElement('div');
+          info.innerHTML = '<strong>Raf ünitesi ' + unitNo + '</strong><br><small>' + (unitNo <= state.shelfUnits ? 'Satın alındı ve kullanımda' : '4 katlı yeni raf ünitesi') + '</small>';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-accent btn-sm';
+          btn.textContent = unitNo <= state.shelfUnits ? 'Satın alındı' : formatTL(cost);
+          btn.disabled = unitNo <= state.shelfUnits || unitNo !== state.shelfUnits + 1 || state.cashBalance < cost;
+          btn.addEventListener('click', () => purchaseShelfUnit(unitNo));
+          row.append(info, btn);
+          dom.orderList.appendChild(row);
+        }
         {
           const card = document.createElement('div');
           card.className = 'order-item';
@@ -6323,6 +6370,7 @@
         const r = rRes.data;
         state.marketName = r.market_name;
         state.marketLevel = clamp(Number(r.market_level || 1), 1, 8);
+        state.shelfUnits = clamp(Number(r.shelf_units || 1), 1, 4);
         state.marketXp = Math.max(0, Number(r.market_xp || 0));
         state.xpRevenueClaimed = Math.max(0, Number(r.xp_revenue_claimed || 0));
         applyMarketLevel(state.marketLevel);
@@ -6406,7 +6454,11 @@
                 setModalPrice(state.products[editingId].salePrice);
               }
             }
+            const nextShelfUnits = clamp(Number(r.shelf_units || state.shelfUnits || 1), 1, 4);
+            const shelfChanged = nextShelfUnits !== state.shelfUnits;
+            state.shelfUnits = nextShelfUnits;
             state.marketLevel = clamp(Number(r.market_level || state.marketLevel), 1, 8);
+            if (shelfChanged) applyMarketLevel(state.marketLevel);
             state.marketXp = Math.max(0, Number(r.market_xp || state.marketXp));
             if (state.marketLevel !== currentAppliedMarketLevel) applyMarketLevel(state.marketLevel);
             if (!dom.upgradeModal.classList.contains('hidden')) renderUpgradePanel();
@@ -6491,7 +6543,7 @@
         state.marketLevel = next;
         currentAppliedMarketLevel = next;
         starterPartition.visible = next < 2;
-        if (unitGroups[3]) unitGroups[3].visible = next >= 3;
+        for (let i = 0; i < unitGroups.length; i++) unitGroups[i].visible = i < clamp(Number(state.shelfUnits) || 1, 1, 4);
         keyLight.intensity = next >= 6 ? 1.28 : 1.1;
         const intensity = CONFIG.GRAPHICS.AISLE_LIGHT_INTENSITY * (next >= 6 ? 1.15 : 1);
         aisleLights.forEach(light => { light.intensity = intensity; });
