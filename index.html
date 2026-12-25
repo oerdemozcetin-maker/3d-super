@@ -5322,6 +5322,27 @@
       }
 
       const SHELF_UNIT_COSTS = { 2: 15000, 3: 30000, 4: 50000 };
+      const CASHIER_HIRE_COST = 25000;
+      async function hireCashier() {
+        if (state.cashierHired) return;
+        if (state.cashBalance < CASHIER_HIRE_COST) { addToast('Kasiyer işe almak için yeterli paran yok.', 'warn'); return; }
+        if (state.mode === 'online') {
+          const { data, error } = await supabaseClient.rpc('purchase_cashier', { p_room_code: state.roomCode });
+          if (error) { addToast(error.message || 'Kasiyer işe alınamadı.', 'bad'); return; }
+          state.cashierHired = Boolean(data.cashier_hired);
+          state.cashBalance = Number(data.cash_balance ?? state.cashBalance - CASHIER_HIRE_COST);
+          state.dailyExpenses = Number(data.daily_expenses ?? state.dailyExpenses + CASHIER_HIRE_COST);
+        } else {
+          state.cashBalance = round2(state.cashBalance - CASHIER_HIRE_COST);
+          state.dailyExpenses = round2(state.dailyExpenses + CASHIER_HIRE_COST);
+          state.cashierHired = true;
+          saveSoloState();
+        }
+        updateCashierEmployee();
+        updateHud();
+        renderOrders();
+        addToast('Kasiyer işe alındı. Müşterilerin ödemelerini otomatik alacak!');
+      }
       async function purchaseShelfUnit(unitNo) {
         const next = Number(unitNo);
         const maxShelves = state.marketLevel >= 2 ? 4 : 3;
@@ -5368,6 +5389,20 @@
           btn.addEventListener('click', () => purchaseShelfUnit(unitNo));
           row.append(info, btn);
           dom.orderList.appendChild(row);
+        }
+        {
+          const card = document.createElement('div');
+          card.className = 'order-item';
+          const info = document.createElement('div');
+          info.innerHTML = '<strong>👨‍💼 Kasiyer işe al</strong><br><small>' + (state.cashierHired ? 'Kasiyer işe alındı; satışları otomatik tamamlıyor.' : 'Müşterilerin ödemelerini otomatik alır. Tek seferlik işe alım bedeli: ' + formatTL(CASHIER_HIRE_COST)) + '</small>';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-accent btn-sm';
+          btn.textContent = state.cashierHired ? 'İşe alındı' : formatTL(CASHIER_HIRE_COST);
+          btn.disabled = state.cashierHired || state.cashBalance < CASHIER_HIRE_COST;
+          btn.addEventListener('click', hireCashier);
+          card.append(info, btn);
+          dom.orderList.appendChild(card);
         }
         {
           const card = document.createElement('div');
@@ -5589,6 +5624,32 @@
         g.userData.anim = { legL, legR, armL, armR, basket, prevX: 0, prevZ: 0, walkPhase: Math.random() * 6 };
         scene.add(g);
         return g;
+      }
+
+      let cashierEmployeeMesh = null;
+      function updateCashierEmployee() {
+        if (!cashierEmployeeMesh) {
+          cashierEmployeeMesh = makePersonMesh(0x0f766e);
+          cashierEmployeeMesh.scale.setScalar(1.02);
+          const badgeCanvas = document.createElement('canvas');
+          badgeCanvas.width = 256; badgeCanvas.height = 64;
+          const ctx = badgeCanvas.getContext('2d');
+          ctx.fillStyle = '#064e3b'; ctx.fillRect(0, 0, 256, 64);
+          ctx.fillStyle = '#ecfdf5'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('KASİYER', 128, 43);
+          const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+          badgeTex.colorSpace = THREE.SRGBColorSpace;
+          const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex, transparent: true, depthWrite: false }));
+          badge.scale.set(0.72, 0.18, 1);
+          badge.position.set(0, 1.92, 0);
+          cashierEmployeeMesh.add(badge);
+        }
+        cashierEmployeeMesh.visible = Boolean(state.cashierHired && state.started);
+        if (cashierEmployeeMesh.visible) {
+          const spot = cWorld(0, 0.95);
+          cashierEmployeeMesh.position.set(spot[0], 0, spot[1]);
+          cashierEmployeeMesh.rotation.y = Math.PI;
+        }
       }
 
       // Diğer oyuncuların başının üstündeki isim etiketi
@@ -5825,8 +5886,13 @@
               npc.wait = 0;
             }
           } else if (npc.phase === 'at_register') {
-            if (!state.reg.holder) npc.wait += dt;
-            if (npc.wait > REG_PATIENCE) abandonNpc(npc);
+            if (state.cashierHired) {
+              npc.autoCashierTimer = (npc.autoCashierTimer || 0) + dt;
+              if (npc.autoCashierTimer >= 1.6 && !npc.autoCashierBusy) autoCashierServe(npc);
+            } else {
+              if (!state.reg.holder) npc.wait += dt;
+              if (npc.wait > REG_PATIENCE) abandonNpc(npc);
+            }
           } else if (npc.phase === 'to_exit') {
             if (npc.exitStage === undefined) { npc.exitStage = 0; npc.exitX = (Math.random() - 0.5) * 6; }
             if (npc.exitStage === 0) {
@@ -5978,6 +6044,7 @@
       }
 
       function requestRegister() {
+        if (state.cashierHired) { addToast('Kasiyer zaten müşterilerin ödemelerini alıyor.', 'warn'); return; }
         if (state.cashier) return;
         if (state.reg.holder && state.reg.holder !== regMyId()) { addToast('Kasada başkası var.', 'warn'); return; }
         if (state.isHost) {
@@ -6155,6 +6222,22 @@
         updateHud();
         regSend({ type: 'done', npcId: o.npcId });
         return true;
+      }
+
+      async function autoCashierServe(npc) {
+        if (!state.cashierHired || !npc || !npc.bill || npc.autoCashierBusy) return;
+        npc.autoCashierBusy = true;
+        state.reg.holder = regMyId();
+        state.reg.name = 'Otomatik Kasiyer';
+        state.reg.ping = performance.now();
+        const total = npc.bill.total;
+        const method = npc.bill.method;
+        const ok = await commitSale({
+          npcId: npc.id, price: total, net: total, method, wrong: false,
+          sat: 0.25, toast: 'Kasiyer satışı tamamladı: +' + formatTL(total)
+        });
+        regSend({ type: 'unlock' });
+        if (!ok && npc.phase === 'at_register') npc.autoCashierBusy = false;
       }
 
       async function finishCash() {
@@ -6373,6 +6456,7 @@
         state.xpRevenueClaimed = Math.max(0, Number(r.xp_revenue_claimed || 0));
         applyMarketLevel(state.marketLevel);
         state.maxPriceMultiplier = Number(r.max_price_multiplier || CONFIG.MAX_PRICE_MULTIPLIER);
+        state.cashierHired = Boolean(r.cashier_hired);
         state.cashBalance = Number(r.cash_balance);
         state.dailyRevenue = Number(r.daily_revenue);
         state.dailyExpenses = Number(r.daily_expenses);
@@ -6455,6 +6539,8 @@
             const nextShelfUnits = clamp(Number(r.shelf_units || state.shelfUnits || 1), 1, 4);
             const shelfChanged = nextShelfUnits !== state.shelfUnits;
             state.shelfUnits = nextShelfUnits;
+            state.cashierHired = Boolean(r.cashier_hired);
+            updateCashierEmployee();
             state.marketLevel = clamp(Number(r.market_level || state.marketLevel), 1, 8);
             if (shelfChanged) applyMarketLevel(state.marketLevel);
             state.marketXp = Math.max(0, Number(r.market_xp || state.marketXp));
@@ -6644,6 +6730,7 @@
         if (isOnline) dom.hudRoomCode.textContent = state.roomCode;
 
         refreshVisuals();
+        updateCashierEmployee();
       }
 
       function returnToMenu(msg = '') {
@@ -6788,6 +6875,7 @@
           state.satisfaction = 100;
           state.marketLevel = 1;
           state.shelfUnits = 1;
+          state.cashierHired = false;
           state.marketXp = 0;
           state.xpRevenueClaimed = 0;
           applyMarketLevel(1);
