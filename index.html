@@ -2981,6 +2981,8 @@
         potGroup.add(leaf);
       }
       potGroup.add(pot, soil);
+      // Başlangıç ve sonraki seviyelerde giriş yolunu kapatan saksı görünmez.
+      potGroup.visible = false;
       // Başlangıç dükkânının giriş sağındaki bitki ve sepet yığını kaldırıldı.
 
       // Sağdaki Gerçekçi Çıtalı EUR Ahşap Depo Paleti
@@ -5374,6 +5376,22 @@
 
       function renderOrders() {
         dom.orderList.innerHTML = '';
+        // Kasiyer seçeneğini listenin en üstünde ve telefonda tam genişlikte göster.
+        const cashierCard = document.createElement('div');
+        cashierCard.className = 'order-item cashier-hire-card';
+        cashierCard.style.gridColumn = '1 / -1';
+        cashierCard.style.border = '1px solid rgba(45,212,191,.55)';
+        cashierCard.style.background = 'rgba(13,148,136,.14)';
+        const cashierInfo = document.createElement('div');
+        cashierInfo.innerHTML = '<strong>👨‍💼 KASİYER KİRALA</strong><br><small>' + (state.cashierHired ? 'Kasiyer işe alındı; müşterilerin ödemelerini otomatik tamamlıyor.' : 'Kasiyer müşterilerin ödemelerini senin yerine alır. Tek seferlik ücret: ' + formatTL(CASHIER_HIRE_COST)) + '</small>';
+        const cashierBtn = document.createElement('button');
+        cashierBtn.type = 'button';
+        cashierBtn.className = 'btn btn-accent btn-sm';
+        cashierBtn.textContent = state.cashierHired ? 'İşe alındı' : 'İşe al • ' + formatTL(CASHIER_HIRE_COST);
+        cashierBtn.disabled = state.cashierHired || state.cashBalance < CASHIER_HIRE_COST;
+        cashierBtn.addEventListener('click', hireCashier);
+        cashierCard.append(cashierInfo, cashierBtn);
+        dom.orderList.appendChild(cashierCard);
         const shelfTitle = document.createElement('div');
         shelfTitle.className = 'order-item';
         shelfTitle.innerHTML = '<div><strong>Mağaza rafları</strong><br><small>İlk dükkânında 1 raf bulunur. Yeni rafları buradan satın alabilirsin.</small></div>';
@@ -5394,20 +5412,6 @@
           btn.addEventListener('click', () => purchaseShelfUnit(unitNo));
           row.append(info, btn);
           dom.orderList.appendChild(row);
-        }
-        {
-          const card = document.createElement('div');
-          card.className = 'order-item';
-          const info = document.createElement('div');
-          info.innerHTML = '<strong>👨‍💼 Kasiyer işe al</strong><br><small>' + (state.cashierHired ? 'Kasiyer işe alındı; satışları otomatik tamamlıyor.' : 'Müşterilerin ödemelerini otomatik alır. Tek seferlik işe alım bedeli: ' + formatTL(CASHIER_HIRE_COST)) + '</small>';
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn btn-accent btn-sm';
-          btn.textContent = state.cashierHired ? 'İşe alındı' : formatTL(CASHIER_HIRE_COST);
-          btn.disabled = state.cashierHired || state.cashBalance < CASHIER_HIRE_COST;
-          btn.addEventListener('click', hireCashier);
-          card.append(info, btn);
-          dom.orderList.appendChild(card);
         }
         {
           const card = document.createElement('div');
