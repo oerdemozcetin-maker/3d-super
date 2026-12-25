@@ -3481,7 +3481,7 @@
 
       const mkObb = (cx, cz, hx, hz) => ({ cx, cz, c: 1, s: 0, hx, hz });
       const STATIC_OBBS = [mkObb(2.55, 4.78, 0.28, 0.28), mkObb(1.92, 4.82, 0.24, 0.18), mkObb(-5.0, 7.4, 0.78, 0.48)];
-      const KEEPOUT_OBBS = [mkObb(0, 4.4, 1.9, 1.0), mkObb(6.0, -4.6, 1.0, 1.0)];
+      const KEEPOUT_OBBS = [mkObb(0, 4.4, 1.9, 1.0)];
       const FURN = {};
       const furnDefaults = {};
       state.layout = {};
@@ -3972,7 +3972,7 @@
       scene.add(deskGroup);
       deskTop.userData = { type: 'computer' };
       interactables.push(monitorBody, monitorScreen, deskTop);
-      registerFurniture('computer', deskGroup, 0.35, 0, 0.75, 0.85);
+      registerFurniture('computer', deskGroup, -0.3, 0, 0.7, 0.9);
 
       // Poster düzeni: eski kasa tarafındaki sol duvar posteri bilgisayarın yanında kalır
 
