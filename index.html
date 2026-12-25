@@ -5888,7 +5888,7 @@
           } else if (npc.phase === 'at_register') {
             if (state.cashierHired) {
               npc.autoCashierTimer = (npc.autoCashierTimer || 0) + dt;
-              if (npc.autoCashierTimer >= 1.6 && !npc.autoCashierBusy) autoCashierServe(npc);
+              if (npc.autoCashierTimer >= 1.6 && !npc.autoCashierBusy && !state.reg.holder) autoCashierServe(npc);
             } else {
               if (!state.reg.holder) npc.wait += dt;
               if (npc.wait > REG_PATIENCE) abandonNpc(npc);
@@ -6626,7 +6626,20 @@
         const next = clamp(Number(level) || 1, 1, 8);
         state.marketLevel = next;
         currentAppliedMarketLevel = next;
-        starterPartition.visible = next < 2;
+        // Başlangıç dükkânı dört duvarlı kalır; yükseltmelerde bölmeler sırayla açılarak alan büyür.
+        starterPartition.visible = true;
+        const partitionSections = [
+          { first: 0, last: 1, show: next < 2 }, // sol duvar: 2. seviyede açılır
+          { first: 2, last: 3, show: next < 3 }, // sağ duvar: 3. seviyede açılır
+          { first: 4, last: 9, show: true },     // arka duvar ve depo kapısı sabit kalır
+          { first: 10, last: 13, show: next < 4 }, // ön yan bölmeler: 4. seviyede açılır
+          { first: 14, last: 15, show: true }   // giriş üst kirişi
+        ];
+        for (const part of partitionSections) {
+          for (let i = part.first; i <= part.last; i++) {
+            if (starterPartition.children[i]) starterPartition.children[i].visible = part.show;
+          }
+        }
         for (let i = 0; i < unitGroups.length; i++) unitGroups[i].visible = i < clamp(Number(state.shelfUnits) || 1, 1, 4);
         keyLight.intensity = next >= 6 ? 1.28 : 1.1;
         const intensity = CONFIG.GRAPHICS.AISLE_LIGHT_INTENSITY * (next >= 6 ? 1.15 : 1);
