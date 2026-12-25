@@ -1700,18 +1700,30 @@
           state.boxes.clear();
           state.heldBox = null;
           if (Array.isArray(parsed.boxes) && parsed.boxes.length) {
+            let migratedDepotBoxes = false;
+            const legacySlots = {
+              water: [4.55, -6.2], bread: [4.55, -6.9], chips: [4.55, -7.6],
+              milk: [4.55, -8.3], cola: [6.45, -6.9], cheese: [6.45, -7.6]
+            };
             for (const b of parsed.boxes) {
               if (!CONFIG.PRODUCTS[b.productId]) continue;
               const box = {
                 id: Number(b.id), productId: b.productId, qty: clamp(Number(b.qty), 0, BOX_ITEMS),
                 x: Number(b.x), z: Number(b.z), y: Number(b.y) || 0, holder: b.holder || null
               };
+              const legacy = legacySlots[box.productId];
+              const rackSlot = DEPOT_RACK_SLOTS[PRODUCT_IDS.indexOf(box.productId)];
+              if (!box.holder && legacy && rackSlot && Math.abs(box.x - legacy[0]) < 0.02 && Math.abs(box.z - legacy[1]) < 0.02 && box.y < 0.02) {
+                box.x = rackSlot.x; box.z = rackSlot.z; box.y = rackSlot.y;
+                migratedDepotBoxes = true;
+              }
               state.boxes.set(box.id, box);
               if (box.holder === 'me') state.heldBox = box;
             }
             let maxId = 0;
             for (const k of state.boxes.keys()) maxId = Math.max(maxId, k);
             state.boxSeq = Math.max(Number(parsed.boxSeq) || 1, maxId + 1);
+            if (migratedDepotBoxes) saveSoloState();
           } else {
             initDefaultBoxes();
           }
