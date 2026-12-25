@@ -7134,8 +7134,10 @@
           if (openNow !== lastOpenState) {
             lastOpenState = openNow;
             refreshShopStatus();
-            if (!openNow) addToast('Saat 22:00 oldu. Dükkan kapandı; yeni müşteri gelmeyecek. Gün sonu yapabilirsin.');
-            else addToast('Dükkan açıldı. Müşteriler gelebilir!');
+            if (!openNow) {
+              if (state.mode === 'solo') saveSoloState();
+              addToast('Saat 22:00 oldu. Dükkan kapandı; yeni müşteri gelmeyecek. Gün sonu yapabilirsin.');
+            } else addToast('Dükkan açıldı. Müşteriler gelebilir!');
           }
           refreshShopStatus();
         }
