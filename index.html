@@ -2309,6 +2309,7 @@
       addMainShellWall(5.2, 3.6, 0.2, -4.4, 1.8, 5.5, wallMatSide);
       addMainShellWall(5.2, 3.6, 0.2, 4.4, 1.8, 5.5, wallMatSide);
       addMainShellWall(3.6, 0.8, 0.2, 0, 3.2, 5.5, wallMatSide);
+      mainShellWalls.forEach((wall) => { wall.visible = false; });
 
       // Süpürgelikler (zemin-duvar birleşimi — gerçekçilik için kritik!)
       function addBaseboard(w, d, x, z) {
@@ -2396,10 +2397,10 @@
       const shopStatusTex = new THREE.CanvasTexture(shopStatusCanvas);
       shopStatusTex.colorSpace = THREE.SRGBColorSpace;
       const shopStatusFrame = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.72, 0.09), trimMetalMat);
-      shopStatusFrame.position.set(1.12, 1.9, 4.04);
+      shopStatusFrame.position.set(0.75, 1.9, 4.095);
       scene.add(shopStatusFrame);
-      const shopStatusBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 0.62), new THREE.MeshBasicMaterial({ map: shopStatusTex, toneMapped: false }));
-      shopStatusBoard.position.set(1.12, 1.9, 3.985);
+      const shopStatusBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 0.58), new THREE.MeshBasicMaterial({ map: shopStatusTex, toneMapped: false }));
+      shopStatusBoard.position.set(0.75, 1.9, 4.04);
       scene.add(shopStatusBoard);
 
       // Çalışan Gerçek Zamanlı Duvar Saati (Arka Duvar Sağ)
@@ -5372,6 +5373,7 @@
         if (key === lastShopStatusKey) return;
         lastShopStatusKey = key;
         if (shopStatusBoard) shopStatusBoard.position.z = state.marketLevel < 4 ? 4.04 : 5.55;
+        if (shopStatusFrame) shopStatusFrame.position.z = state.marketLevel < 4 ? 4.095 : 5.605;
         if (shopStatusCtx && shopStatusCanvas) {
           shopStatusCtx.clearRect(0, 0, shopStatusCanvas.width, shopStatusCanvas.height);
           shopStatusCtx.fillStyle = '#0f172a'; shopStatusCtx.fillRect(0, 0, shopStatusCanvas.width, shopStatusCanvas.height);
