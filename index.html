@@ -5369,7 +5369,7 @@
         const hudClock = document.getElementById('hudGameClock');
         const label = state.gameDay + '. Gün · ' + formatGameClock() + (open ? ' · Açık' : ' · Kapalı');
         if (hudClock && hudClock.textContent !== label) hudClock.textContent = label;
-        const key = (open ? 'open' : 'closed') + ':' + label;
+        const key = (open ? 'open' : 'closed') + ':' + label + ':level' + state.marketLevel;
         if (key === lastShopStatusKey) return;
         lastShopStatusKey = key;
         if (shopStatusBoard) shopStatusBoard.position.z = state.marketLevel < 4 ? 4.04 : 5.55;
