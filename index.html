@@ -3569,10 +3569,10 @@
       function placementValid(id, x, z, rot) {
         const f = FURN[id];
         const o = obbOf(f, x, z, rot);
+        const bounds = state.marketLevel < 2 ? { minX: -4.55, maxX: 4.55, minZ: -4.0, maxZ: 4.0 } : { minX: -6.85, maxX: 6.85, minZ: -5.35, maxZ: 5.35 };
         for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
           const wx = o.cx + sx * o.hx * o.c + sz * o.hz * o.s;
           const wz = o.cz - sx * o.hx * o.s + sz * o.hz * o.c;
-          const bounds = state.marketLevel < 2 ? { minX: -4.55, maxX: 4.55, minZ: -4.0, maxZ: 4.0 } : { minX: -6.85, maxX: 6.85, minZ: -5.35, maxZ: 5.35 };
           if (wx < bounds.minX || wx > bounds.maxX || wz < bounds.minZ || wz > bounds.maxZ) return false;
         }
         const solids = allCollisionObbs(id);
