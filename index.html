@@ -5329,7 +5329,8 @@
       const SHELF_UNIT_COSTS = { 2: 15000, 3: 30000, 4: 50000 };
       async function purchaseShelfUnit(unitNo) {
         const next = Number(unitNo);
-        if (next !== state.shelfUnits + 1 || next > 4) return;
+        const maxShelves = state.marketLevel >= 2 ? 4 : 3;
+        if (next !== state.shelfUnits + 1 || next > maxShelves) return;
         const cost = SHELF_UNIT_COSTS[next];
         if (state.cashBalance < cost) { addToast('Bu raf için yeterli paran yok.', 'warn'); return; }
         if (state.mode === 'online') {
@@ -5361,12 +5362,14 @@
           const row = document.createElement('div');
           row.className = 'order-item';
           const info = document.createElement('div');
-          info.innerHTML = '<strong>Raf ünitesi ' + unitNo + '</strong><br><small>' + (unitNo <= state.shelfUnits ? 'Satın alındı ve kullanımda' : '4 katlı yeni raf ünitesi') + '</small>';
+          const maxShelves = state.marketLevel >= 2 ? 4 : 3;
+          const lockedByExpansion = unitNo > maxShelves;
+          info.innerHTML = '<strong>Raf ünitesi ' + unitNo + '</strong><br><small>' + (unitNo <= state.shelfUnits ? 'Satın alındı ve kullanımda' : lockedByExpansion ? 'Dükkânı 2. seviyeye yükseltince açılır' : '4 katlı yeni raf ünitesi') + '</small>';
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn btn-accent btn-sm';
-          btn.textContent = unitNo <= state.shelfUnits ? 'Satın alındı' : formatTL(cost);
-          btn.disabled = unitNo <= state.shelfUnits || unitNo !== state.shelfUnits + 1 || state.cashBalance < cost;
+          btn.textContent = unitNo <= state.shelfUnits ? 'Satın alındı' : lockedByExpansion ? 'Kilitli' : formatTL(cost);
+          btn.disabled = unitNo <= state.shelfUnits || lockedByExpansion || unitNo !== state.shelfUnits + 1 || state.cashBalance < cost;
           btn.addEventListener('click', () => purchaseShelfUnit(unitNo));
           row.append(info, btn);
           dom.orderList.appendChild(row);
