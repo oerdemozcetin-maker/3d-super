@@ -90,6 +90,9 @@ BEGIN
 
   v_next := coalesce(v_room.shelf_units, 1) + 1;
   IF v_next > 4 THEN RAISE EXCEPTION 'Tüm raf üniteleri zaten satın alınmış.'; END IF;
+  IF v_next = 4 AND v_room.market_level < 2 THEN
+    RAISE EXCEPTION 'Dördüncü raf için önce marketi 2. seviyeye yükseltmelisin.';
+  END IF;
 
   v_cost := CASE v_next WHEN 2 THEN 15000 WHEN 3 THEN 30000 WHEN 4 THEN 50000 ELSE 999999999 END;
   IF v_room.cash_balance < v_cost THEN
