@@ -6397,6 +6397,15 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${roomCode}` }, ({ new: r }) => {
             if (!r) return;
             state.cashBalance = Number(r.cash_balance);
+            const nextMaxPriceMultiplier = Number(r.max_price_multiplier);
+            if (Number.isFinite(nextMaxPriceMultiplier) && nextMaxPriceMultiplier >= 1 && nextMaxPriceMultiplier <= 3) {
+              state.maxPriceMultiplier = nextMaxPriceMultiplier;
+              if (state.modalOpen && state.editingProductId) {
+                const editingId = state.editingProductId;
+                openPriceModal(editingId);
+                setModalPrice(state.products[editingId].salePrice);
+              }
+            }
             state.marketLevel = clamp(Number(r.market_level || state.marketLevel), 1, 8);
             state.marketXp = Math.max(0, Number(r.market_xp || state.marketXp));
             if (state.marketLevel !== currentAppliedMarketLevel) applyMarketLevel(state.marketLevel);
@@ -7378,8 +7387,12 @@
       const name = prompt('Market adı:', r.market_name); if (name === null) return;
       const cash = prompt('Kasadaki para (TL):', r.cash_balance); if (cash === null) return;
       const sat = prompt('Memnuniyet (0-100):', Math.round(r.satisfaction)); if (sat === null) return;
-      const mult = prompt('Fiyat çarpanı (1.0-3.0):', r.max_price_multiplier); if (mult === null) return;
-      await adminCall('admin_update_room', { p_room_code: id, p_market_name: name, p_cash_balance: Number(cash), p_satisfaction: Number(sat), p_max_multiplier: Number(mult) }, 'Oda güncellendi.');
+      const multPct = prompt('Ürünleri alış fiyatının yüzde kaçıyla satabilsin? (100-300):', Math.round(Number(r.max_price_multiplier || 1.5) * 100)); if (multPct === null) return;
+      const parsedPct = Number(String(multPct).trim().replace(',', '.'));
+      if (!Number.isFinite(parsedPct) || parsedPct < 100 || parsedPct > 300) {
+        A.msg = 'Satış üst sınırı %100 ile %300 arasında olmalı.'; A.bad = true; renderAdmin(); return;
+      }
+      await adminCall('admin_update_room', { p_room_code: id, p_market_name: name, p_cash_balance: Number(cash), p_satisfaction: Number(sat), p_max_multiplier: parsedPct / 100 }, 'Oda güncellendi.');
     } else if (act === 'room-boxes') {
       await adminCall('admin_clear_room_boxes', { p_room_code: id, p_only_empty: true }, 'Boş kutular silindi.');
     } else if (act === 'room-del') {
