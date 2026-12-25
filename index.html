@@ -1449,7 +1449,7 @@
       const MARKET_LEVELS = [
         { level: 1, name: 'Mahalle Dükkânı', cost: 0, xp: 0, benefit: 'Küçük başlangıç alanı ve 1 raf ünitesi.' },
         { level: 2, name: 'İlk Genişleme', cost: 30000, xp: 0, benefit: 'Bölme duvarları kalkar, mağazanın tam alanı açılır.' },
-        { level: 3, name: 'Canlanan Market', cost: 65000, xp: 300, benefit: 'Daha geniş mağaza alanı ve müşteri kapasitesi.' },
+        { level: 3, name: 'Yeni Bölüm', cost: 65000, xp: 300, benefit: 'Daha geniş mağaza alanı ve müşteri kapasitesi.' },
         { level: 4, name: 'Canlanan Market', cost: 120000, xp: 800, benefit: 'Müşteri geliş sıklığı artar.' },
         { level: 5, name: 'Yoğun Mağaza', cost: 220000, xp: 1500, benefit: 'Aynı anda daha fazla müşteri markette olabilir.' },
         { level: 6, name: 'Premium Aydınlatma', cost: 400000, xp: 2500, benefit: 'Daha güçlü mağaza ışıkları ve müşteri akışı.' },
@@ -6792,6 +6792,7 @@
           state.dailyExpenses = 0;
           state.satisfaction = 100;
           state.marketLevel = 1;
+          state.shelfUnits = 1;
           state.marketXp = 0;
           state.xpRevenueClaimed = 0;
           applyMarketLevel(1);
