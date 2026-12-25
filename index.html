@@ -3465,9 +3465,14 @@
         [-6.62, 6.62, -15.9, -5.7]    // depo odası
       ];
       function isWalkable(x, z) {
+        const commonZones = [[-1.5, 1.5, 3.82, 5.75], [-8.5, 8.5, 5.65, 9.4], [3.25, 4.55, -5.75, -3.75], [-6.62, 6.62, -15.9, -5.7]];
         const activeZones = state.marketLevel < 2
-          ? [[-4.48, 4.48, -3.92, 3.92], [-1.5, 1.5, 3.82, 5.75], [-8.5, 8.5, 5.65, 9.4], [3.25, 4.55, -5.75, -3.75], [-6.62, 6.62, -15.9, -5.7]]
-          : WALK_ZONES;
+          ? [[-4.48, 4.48, -3.92, 3.92], ...commonZones]
+          : state.marketLevel === 2
+            ? [[-4.48, 6.62, -5.12, 3.92], ...commonZones]
+            : state.marketLevel === 3
+              ? [[-6.62, 6.62, -5.12, 3.92], ...commonZones]
+              : WALK_ZONES;
         for (const [x0, x1, z0, z1] of activeZones) {
           if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return true;
         }
@@ -5345,7 +5350,7 @@
       }
       async function purchaseShelfUnit(unitNo) {
         const next = Number(unitNo);
-        const maxShelves = state.marketLevel >= 2 ? 4 : 3;
+        const maxShelves = state.marketLevel >= 3 ? 4 : 3;
         if (next !== state.shelfUnits + 1 || next > maxShelves) return;
         const cost = SHELF_UNIT_COSTS[next];
         if (state.cashBalance < cost) { addToast('Bu raf için yeterli paran yok.', 'warn'); return; }
@@ -5378,9 +5383,9 @@
           const row = document.createElement('div');
           row.className = 'order-item';
           const info = document.createElement('div');
-          const maxShelves = state.marketLevel >= 2 ? 4 : 3;
+          const maxShelves = state.marketLevel >= 3 ? 4 : 3;
           const lockedByExpansion = unitNo > maxShelves;
-          info.innerHTML = '<strong>Raf ünitesi ' + unitNo + '</strong><br><small>' + (unitNo <= state.shelfUnits ? 'Satın alındı ve kullanımda' : lockedByExpansion ? 'Dükkânı 2. seviyeye yükseltince açılır' : '4 katlı yeni raf ünitesi') + '</small>';
+          info.innerHTML = '<strong>Raf ünitesi ' + unitNo + '</strong><br><small>' + (unitNo <= state.shelfUnits ? 'Satın alındı ve kullanımda' : lockedByExpansion ? 'Dükkânı 3. seviyeye yükseltince açılır' : '4 katlı yeni raf ünitesi') + '</small>';
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn btn-accent btn-sm';
@@ -6629,8 +6634,8 @@
         // Başlangıç dükkânı dört duvarlı kalır; yükseltmelerde bölmeler sırayla açılarak alan büyür.
         starterPartition.visible = true;
         const partitionSections = [
-          { first: 0, last: 1, show: next < 2 }, // sol duvar: 2. seviyede açılır
-          { first: 2, last: 3, show: next < 3 }, // sağ duvar: 3. seviyede açılır
+          { first: 0, last: 1, show: next < 3 }, // sol duvar: 3. seviyede açılır
+          { first: 2, last: 3, show: next < 2 }, // sağ duvar: 2. seviyede açılır
           { first: 4, last: 9, show: true },     // arka duvar ve depo kapısı sabit kalır
           { first: 10, last: 13, show: next < 4 }, // ön yan bölmeler: 4. seviyede açılır
           { first: 14, last: 15, show: true }   // giriş üst kirişi
