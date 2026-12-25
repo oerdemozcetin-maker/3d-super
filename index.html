@@ -2396,10 +2396,10 @@
       const shopStatusTex = new THREE.CanvasTexture(shopStatusCanvas);
       shopStatusTex.colorSpace = THREE.SRGBColorSpace;
       const shopStatusFrame = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.72, 0.09), trimMetalMat);
-      shopStatusFrame.position.set(2.35, 1.9, 5.37);
+      shopStatusFrame.position.set(1.12, 1.9, 4.04);
       scene.add(shopStatusFrame);
       const shopStatusBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 0.62), new THREE.MeshBasicMaterial({ map: shopStatusTex, toneMapped: false }));
-      shopStatusBoard.position.set(2.35, 1.9, 5.315);
+      shopStatusBoard.position.set(1.12, 1.9, 3.985);
       scene.add(shopStatusBoard);
 
       // Çalışan Gerçek Zamanlı Duvar Saati (Arka Duvar Sağ)
@@ -5362,10 +5362,16 @@
         const m = Math.floor(state.gameMinutes);
         return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
       }
+      let lastShopStatusKey = '';
       function refreshShopStatus() {
         const open = isShopOpen();
         const hudClock = document.getElementById('hudGameClock');
-        if (hudClock) hudClock.textContent = state.gameDay + '. Gün · ' + formatGameClock() + (open ? ' · Açık' : ' · Kapalı');
+        const label = state.gameDay + '. Gün · ' + formatGameClock() + (open ? ' · Açık' : ' · Kapalı');
+        if (hudClock && hudClock.textContent !== label) hudClock.textContent = label;
+        const key = (open ? 'open' : 'closed') + ':' + label;
+        if (key === lastShopStatusKey) return;
+        lastShopStatusKey = key;
+        if (shopStatusBoard) shopStatusBoard.position.z = state.marketLevel < 4 ? 4.04 : 5.55;
         if (shopStatusCtx && shopStatusCanvas) {
           shopStatusCtx.clearRect(0, 0, shopStatusCanvas.width, shopStatusCanvas.height);
           shopStatusCtx.fillStyle = '#0f172a'; shopStatusCtx.fillRect(0, 0, shopStatusCanvas.width, shopStatusCanvas.height);
